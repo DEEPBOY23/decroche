@@ -437,7 +437,7 @@ function nudge(){if(nudgeOff||!(inBrowserOnPhone()||location.hash.includes('safa
 /* ---------- journal ---------- */
 function row(c,todo){
  const o=OUT[c.outcome];
- const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
+ const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':c.outcome==='mail'&&c.mto?`<span class="chip o-mail">Mail · ${MTO[c.mto]}</span>`:o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
  return`<button class="row" data-id="${c.id}"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${todo?dayLabel(c.t).toLowerCase().replace('aujourd’hui','auj.')+' ':''}${hm(c.t)} · ${ord(nth(c))}</div></span>${chip}</button>`}
 
 function renderJournal(){
@@ -518,13 +518,21 @@ const isStd=x=>['std','mail','later','num'].includes(x);
 const tiles=sel=>['ring','nr','std','reached'].map(k=>[k,OUT[k]]).map(([k,o])=>`<button class="tile ${sel===k||(k==='std'&&isStd(sel))||(k==='reached'&&isR(sel))?'on':''}" data-out="${k}"><span class="ti ${o.cls}">${o.ico}</span><span><b>${o.t}</b><small>${o.s}</small></span></button>`).join('');
 const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle a répondu ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button><button class="pal" data-ask="no">Pas intéressée</button></div></div>`;
 const stdRow=()=>`<div class="rdv-row cb-row hidden" id="stdrow"><b>Qu’a dit le standard ?</b><div class="cb-opts"><button class="pal" data-std="mail">Envoyer un mail</button><button class="pal" data-std="later">Rappeler un autre jour</button><button class="pal" data-std="num">M’a donné un numéro</button></div>
- <div id="numbox" class="hidden" style="display:grid;gap:8px;margin-top:12px"><input type="tel" id="f-phone" class="inp" inputmode="tel" autocomplete="off" placeholder="Numéro à contacter"><input id="f-contact" class="inp" autocomplete="off" autocapitalize="words" placeholder="Nom de la personne (optionnel)"></div></div>`;
+ <div id="numbox" class="hidden" style="display:grid;gap:8px;margin-top:12px"><input type="tel" id="f-phone" class="inp" inputmode="tel" autocomplete="off" placeholder="Numéro à contacter"><input id="f-contact" class="inp" autocomplete="off" autocapitalize="words" placeholder="Nom de la personne (optionnel)"></div>
+ <div id="mailbox" class="hidden" style="margin-top:14px"><small>À qui ?</small><div class="cb-opts"><button class="pal" data-mto="direct">La bonne personne</button><button class="pal" data-mto="hq">Le siège</button><button class="pal" data-mto="site">Contact du site</button></div>
+ <div style="display:grid;gap:8px;margin-top:10px"><input id="f-mname" class="inp hidden" autocomplete="off" autocapitalize="words" placeholder="Nom ou poste (ex. Directeur)"><input type="email" id="f-email" class="inp" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="Adresse mail"></div></div></div>`;
+const MTO={direct:'décideur',hq:'siège',site:'site'};
+const mailLink=c=>c.email?`<a class="cb-cal" href="mailto:${esc(c.email)}">${I.mail.replace('class="i"','class="i" style="width:16px;height:16px"')} Écrire à ${esc(c.email)}${c.mto==='direct'&&c.contact?' · '+esc(c.contact):''}</a>`:'';
 function wireOutcome(o,onChange,nameFn){
  const S=$('#sheet');
  const paint=()=>{S.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.out===o.outcome||(t.dataset.out==='std'&&isStd(o.outcome))||(t.dataset.out==='reached'&&isR(o.outcome))));
   $('#stdrow').classList.toggle('hidden',!isStd(o.outcome));
   S.querySelectorAll('[data-std]').forEach(b=>b.classList.toggle('on',b.dataset.std===o.outcome));
   $('#numbox').classList.toggle('hidden',o.outcome!=='num');
+  $('#mailbox').classList.toggle('hidden',o.outcome!=='mail');
+  S.querySelectorAll('[data-mto]').forEach(b=>b.classList.toggle('on',b.dataset.mto===o.mto));
+  $('#f-mname').classList.toggle('hidden',o.mto!=='direct');
+  $('#f-email').placeholder=o.mto==='hq'?'Adresse mail du siège':o.mto==='site'?'Adresse mail du site (optionnel)':'Adresse mail';
   $('#rdvrow').classList.toggle('hidden',!isR(o.outcome));
   $('#cbrow').classList.toggle('hidden',o.outcome!=='later');paintAsk(o)};
  const set=k=>{o.outcome=k;if(k!=='reached'){o.rdv=false;o.ask=null}if(k==='later'&&!o.cb)o.cb=tomorrow();if(k!=='later')o.cb=null;wireCb(o,onChange,nameFn);paint();onChange()};
@@ -532,7 +540,10 @@ function wireOutcome(o,onChange,nameFn){
   if(k==='std')set(isStd(o.outcome)?(o.allowNull?null:o.outcome):'std');else if(k==='reached')set(isR(o.outcome)?(o.allowNull?null:o.outcome):'reached');else set(o.outcome===k&&o.allowNull?null:k)});
  S.querySelectorAll('[data-std]').forEach(b=>b.onclick=()=>{set(o.outcome===b.dataset.std?'std':b.dataset.std);if(o.outcome==='num')setTimeout(()=>$('#f-phone').focus(),50)});
  const ph=$('#f-phone'),ct=$('#f-contact');ph.value=o.phone||'';ct.value=o.contact||'';
- ph.oninput=()=>{o.phone=ph.value.trim();onChange()};ct.oninput=()=>{o.contact=ct.value.trim();onChange()};
+ ph.oninput=()=>{o.phone=ph.value.trim();onChange()};ct.oninput=()=>{o.contact=ct.value.trim();mn.value=o.contact||'';onChange()};
+ const mn=$('#f-mname'),em=$('#f-email');mn.value=o.contact||'';em.value=o.email||'';
+ mn.oninput=()=>{o.contact=mn.value.trim();ct.value=o.contact||'';onChange()};em.oninput=()=>{o.email=em.value.trim();onChange()};
+ S.querySelectorAll('[data-mto]').forEach(b=>b.onclick=()=>{o.mto=o.mto===b.dataset.mto?null:b.dataset.mto;paint();onChange();if(o.mto==='direct')setTimeout(()=>mn.focus(),50)});
  wireAsk(o,onChange);wireCb(o,onChange,nameFn);paint()}
 const telLink=c=>c.phone?`<a class="cb-cal" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${I.phone.replace('class="i"','class="i" style="width:16px;height:16px"')} Appeler le ${esc(c.phone)}${c.contact?' · '+esc(c.contact):''}</a>`:'';
 const paintAsk=o=>document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.classList.toggle('on',b.dataset.ask==='no'?o.outcome==='no':o.ask===b.dataset.ask));
@@ -587,7 +598,7 @@ function openAdd(pre={}){
 
  $('#f-save').onclick=()=>{
   const name=nm.value.trim();if(!name){nm.classList.remove('shake');void nm.offsetWidth;nm.classList.add('shake');nm.focus();return}
-  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,phone:f.outcome==='num'?f.phone||'':'',contact:f.outcome==='num'?f.contact||'':'',u:Date.now(),dirty:1});
+  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,phone:f.outcome==='num'?f.phone||'':'',contact:f.outcome==='num'||(f.outcome==='mail'&&f.mto==='direct')?f.contact||'':'',email:f.outcome==='mail'?f.email||'':'',mto:f.outcome==='mail'?f.mto||null:null,u:Date.now(),dirty:1});
   save();closeSheet();state.tab='journal';render();
   const[a,b]=range('day',0);const n=calls.filter(c=>c.t>=a&&c.t<b).length;
   toast(f.rdv?'<span class="s">★</span> RDV décroché, bravo !':`Appel enregistré · <span class="s">${n}/${goal}</span>`);
@@ -599,7 +610,7 @@ function openAdd(pre={}){
 
 function openCall(id){
  const c=calls.find(x=>x.id===id);if(!c)return;
- openSheet(`<div class="sh-head"><div class="q-head"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><div><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${dayLabel(c.t).toLowerCase()} ${hm(c.t)} · ${ord(nth(c))}</div>${telLink(c)}</div></div><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
+ openSheet(`<div class="sh-head"><div class="q-head"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><div><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${dayLabel(c.t).toLowerCase()} ${hm(c.t)} · ${ord(nth(c))}</div>${telLink(c)}${c.outcome==='mail'?mailLink(c):''}</div></div><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
  <div class="lbl">Comment ça s’est passé ?</div>
  <div class="tiles">${tiles(c.outcome)}</div>
  ${stdRow()}
@@ -648,14 +659,14 @@ const Sync={t:null,busy:false,
   try{
    const dirty=all.filter(c=>c.dirty);
    if(dirty.length){const sent=new Map(dirty.map(c=>[c.id,c.u]));
-    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,phone:c.phone||null,contact:c.contact||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,del:!!c.del,u:c.u||0}));
+    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,phone:c.phone||null,contact:c.contact||null,email:c.email||null,mto:c.mto||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,del:!!c.del,u:c.u||0}));
     const{error}=await sb.from('calls').upsert(rows);if(error)throw error;
     dirty.forEach(c=>{if(c.u===sent.get(c.id))c.dirty=0});ls.set(KEY,JSON.stringify(all))}
    let got=0;
    for(;;){let q=sb.from('calls').select('*').order('updated_at').limit(1000);if(meta.pull)q=q.gt('updated_at',meta.pull);
     const{data,error}=await q;if(error)throw error;if(!data.length)break;
     const map=new Map(all.map(c=>[c.id,c]));
-    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,phone:r.phone||'',contact:r.contact||'',outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
+    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,phone:r.phone||'',contact:r.contact||'',email:r.email||'',mto:r.mto||null,outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
     meta.pull=data[data.length-1].updated_at;got+=data.length;if(data.length<1000)break}
    meta.last=Date.now();saveMeta();
    if(got){calls=all.filter(c=>!c.del);ls.set(KEY,JSON.stringify(all));render()}
@@ -762,7 +773,7 @@ initAuth();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 if(H.includes('data'))openAccount();
 if(H.includes('add'))openAdd({name:H.includes('fill')?'Hôtel Garance':'',noFocus:true});
-if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('num')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="num"]').click();const ph=$('#f-phone');ph.value='06 41 27 88 10';ph.oninput();const ct=$('#f-contact');ct.value='Claire, directrice marketing';ct.oninput();S.scrollTop=400}else if(H.includes('later')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':H.includes('refus')?'no':'rdv')+'"]').click();S.scrollTop=400}},50)}
+if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('mailto')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="mail"]').click();S.querySelector('[data-mto="direct"]').click();const a=$('#f-mname');a.value='Directeur, M. Laurent';a.oninput();const b=$('#f-email');b.value='direction@hotelgarance.fr';b.oninput();S.scrollTop=500}else if(H.includes('num')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="num"]').click();const ph=$('#f-phone');ph.value='06 41 27 88 10';ph.oninput();const ct=$('#f-contact');ct.value='Claire, directrice marketing';ct.oninput();S.scrollTop=400}else if(H.includes('later')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':H.includes('refus')?'no':'rdv')+'"]').click();S.scrollTop=400}},50)}
 if(H.includes('down'))setTimeout(()=>scrollTo(0,H.includes('stats')?720:9e3),80);
 })();
 </script>

@@ -11,6 +11,8 @@ create table if not exists public.calls (
   ask text,
   phone text,
   contact text,
+  email text,
+  mto text,
   outcome text,
   rdv boolean not null default false,
   del boolean not null default false,
@@ -32,3 +34,5 @@ alter table public.calls add column if not exists cb bigint;
 alter table public.calls add column if not exists ask text;
 alter table public.calls add column if not exists phone text;
 alter table public.calls add column if not exists contact text;
+alter table public.calls add column if not exists email text;
+alter table public.calls add column if not exists mto text;
