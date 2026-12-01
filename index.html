@@ -252,6 +252,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .acc-line{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
 .acc-line span{color:var(--ink3)}
 .cb-row{display:block;animation:none}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center}
 .pal.on[data-ask="rdv"]{background:var(--sun);color:#fff}
 .cb-opts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .cb-opts .inp{margin-top:2px;font-size:16px;padding:11px 14px}
@@ -339,14 +340,17 @@ const I={
  later:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  target:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
  cal:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M9 15l2 2 4-4"/></svg>',
+ desk:'<svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="17" y="14" width="4.5" height="6.5" rx="1.8"/></svg>',
  redo:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>',
 };
 const OUT={
  ring:{t:'Pas décroché',s:'Ça a sonné dans le vide',chip:'Pas décroché',cls:'o-ring',ico:I.phone},
  nr:{t:'Pas de réponse',s:'Messagerie, occupé',chip:'Pas de réponse',cls:'o-nr',ico:I.off},
+ std:{t:'Standard',s:'Mail, rappel ou numéro',chip:'Standard',cls:'o-mail',ico:I.desk},
+ num:{t:'Standard',s:'M’a donné un numéro',chip:'N° donné',cls:'o-mail',ico:I.phone},
  mail:{t:'Standard',s:'Envoyer un mail',chip:'Mail demandé',cls:'o-mail',ico:I.mail},
  later:{t:'Standard',s:'Rappeler un autre jour',chip:'À rappeler',cls:'o-later',ico:I.later},
- reached:{t:'Bonne personne',s:'Le décideur au bout du fil',chip:'Bonne personne',cls:'o-reached',ico:I.target},
+ reached:{t:'Bonne personne',s:'RDV, infos ou pas intéressée',chip:'Bonne personne',cls:'o-reached',ico:I.target},
  no:{t:'Pas intéressé',s:'Refus, pas de besoin',chip:'Pas intéressé',cls:'o-no',ico:I.x},
 };
 
@@ -389,7 +393,7 @@ function buckets(p,a,b){const out=[];
 
 function metrics(a,b){
  const P=calls.filter(c=>c.t>=a&&c.t<b);
- const m={n:P.length,reached:0,askMail:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,todo:0,P};
+ const m={n:P.length,reached:0,askMail:0,num:0,std:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,todo:0,P};
  P.forEach(c=>{if(c.outcome)m[c.outcome]++;else m.todo++;if(isR(c.outcome))m.dec++;if(c.ask==='mail'&&c.outcome==='reached')m.askMail++;if(c.rdv)m.rdv++});
  const by={};[...calls].sort((x,y)=>x.t-y.t).forEach(c=>{(by[norm(c.name)]=by[norm(c.name)]||[]).push(c)});
  const toReach=[],toRdv=[];
@@ -406,7 +410,8 @@ function metrics(a,b){
 /* ---------- rappels ---------- */
 const tomorrow=()=>{const d=sod(Date.now());d.setDate(d.getDate()+1);return +d};
 const shortDay=t=>{const d=sod(t),diff=Math.round((d-sod(Date.now()))/DAY);return diff===0?'Aujourd’hui':diff===1?'Demain':diff<0?'En retard':cap(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))};
-function rappels(){const last={};calls.forEach(c=>{const k=norm(c.name);if(!last[k]||c.t>last[k].t)last[k]=c});return Object.values(last).filter(c=>c.outcome==='later'&&c.cb).sort((a,b)=>a.cb-b.cb)}
+function rappels(){const last={};calls.forEach(c=>{const k=norm(c.name);if(!last[k]||c.t>last[k].t)last[k]=c});return Object.values(last).filter(c=>(c.outcome==='later'&&c.cb)||c.outcome==='num').sort((a,b)=>due(a)-due(b))}
+const due=c=>c.cb||+sod(Date.now());
 const cbRow=(cb,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="cbrow"><b>Rappeler quand ?</b><small>Tu le retrouves en haut du journal le jour J</small>
  <div class="cb-opts"><button class="pal" data-cb="t">Demain</button><button class="pal" data-cb="d">Choisir un jour</button><input type="date" id="cbdate" class="inp hidden"></div>
  <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} Ajouter une alerte à mon calendrier</button></div>`;
@@ -454,8 +459,8 @@ function renderJournal(){
    <div class="mini"><div><span class="dot"></span><b>${reached}</b> bonne${reached>1?'s':''} personne${reached>1?'s':''}</div><div><span class="dot sun"></span><b>${rdv}</b> rendez-vous</div></div>
    <button class="goal-btn" id="goal">Objectif : ${goal} / jour</button>
   </div></div>`;
- const RP=rappels().filter(c=>c.cb<sod(Date.now()).getTime()+8*DAY),dueN=RP.filter(c=>c.cb<tomorrow()).length;
- if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · appelé ${dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${c.cb<tomorrow()?'o-due':'o-soon'}">${shortDay(c.cb)}</span></button>`).join('')}</div>`}
+ const RP=rappels().filter(c=>due(c)<sod(Date.now()).getTime()+8*DAY),dueN=RP.filter(c=>due(c)<tomorrow()).length;
+ if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${c.outcome==='num'?'n° donné '+esc(c.phone||''):'appelé '+dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${due(c)<tomorrow()?'o-due':'o-soon'}">${c.outcome==='num'?'Nouveau n°':shortDay(c.cb)}</span></button>`).join('')}</div>`}
  if(pending.length){h+=`<div class="sec"><h3>À qualifier</h3><span class="aside">Comment ça s’est passé ?</span></div>
   <div class="card pending list">${pending.slice(0,6).map(c=>row(c,true)).join('')}</div>`}
  const L=calls.filter(c=>c.outcome).sort((x,y)=>y.t-x.t);
@@ -498,7 +503,7 @@ function renderStats(){
  <div class="bl">${B.map(x=>`<span>${x.l}</span>`).join('')}</div>
  <div class="legend"><span><i style="background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)"></i>Appels</span><span><i style="background:var(--ink)"></i>Bonne personne</span><span><i style="background:var(--sun);border-radius:50%"></i>RDV</span></div></div>`}
  h+=`<div class="sec"><h3>Issue des appels</h3><span class="aside">${m.todo?m.todo+' à qualifier':''}</span></div>
- <div class="card funnel">${[['ring','nr'],['nr','nr'],['mail','mail'],['later','sand'],['reached','ink'],['no','nr']].map(([k,cl])=>`<div class="f"><div class="f-top"><span>${k==='mail'?'Standard → mail':k==='later'?'Standard → rappeler':OUT[k].t}</span><b>${m[k]}<em>${pc(m[k],q)}</em></b></div><div class="track"><i class="${cl}" style="width:${q?m[k]/q*100:0}%"></i></div></div>`).join('')}</div>`;
+ <div class="card funnel">${[['ring','nr'],['nr','nr'],['mail','mail'],['later','sand'],['num','mail'],['std','mail'],['reached','ink'],['no','nr']].filter(([k])=>k!=='std'||m.std).map(([k,cl])=>`<div class="f"><div class="f-top"><span>${k==='mail'?'Standard → mail':k==='later'?'Standard → rappeler':k==='num'?'Standard → n° donné':k==='std'?'Standard (sans précision)':OUT[k].t}</span><b>${m[k]}<em>${pc(m[k],q)}</em></b></div><div class="track"><i class="${cl}" style="width:${q?m[k]/q*100:0}%"></i></div></div>`).join('')}</div>`;
  if(D.length)h+=`<div class="sec"><h3>Par domaine</h3></div><div class="card" style="padding:8px 18px">${D.map(([k,v])=>`<div class="dom"><div class="dn"><p>${esc(DOMAINS[k]?DOMAINS[k].label:'Autre')}</p><div class="track" style="height:6px"><i class="ink" style="width:${v.n/dmax*100}%;opacity:.75"></i></div></div><div class="dv"><b>${v.n}</b>${v.v?`<span class="r">${v.v} RDV</span>`:`${v.r} déc.`}</div></div>`).join('')}</div>`;
  $('#v-stats').innerHTML=h;
 }
@@ -509,10 +514,29 @@ function render(){renderJournal();renderStats();document.body.className='tab-'+s
 function openSheet(html){const s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html;s.scrollTop=0;$('#scrim').classList.add('on');requestAnimationFrame(()=>s.classList.add('on'))}
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
 $('#scrim').onclick=closeSheet;
-const tiles=sel=>Object.entries(OUT).map(([k,o])=>`<button class="tile ${sel===k?'on':''}" data-out="${k}"><span class="ti ${o.cls}">${o.ico}</span><span><b>${o.t}</b><small>${o.s}</small></span></button>`).join('');
-const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle demande ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button></div></div>`;
-const paintAsk=o=>document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.classList.toggle('on',o.ask===b.dataset.ask));
-function wireAsk(o,onChange){document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.onclick=()=>{o.ask=o.ask===b.dataset.ask?null:b.dataset.ask;o.rdv=o.ask==='rdv';paintAsk(o);onChange()});if(o.rdv&&!o.ask)o.ask='rdv';paintAsk(o)}
+const isStd=x=>['std','mail','later','num'].includes(x);
+const tiles=sel=>['ring','nr','std','reached'].map(k=>[k,OUT[k]]).map(([k,o])=>`<button class="tile ${sel===k||(k==='std'&&isStd(sel))||(k==='reached'&&isR(sel))?'on':''}" data-out="${k}"><span class="ti ${o.cls}">${o.ico}</span><span><b>${o.t}</b><small>${o.s}</small></span></button>`).join('');
+const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle a répondu ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button><button class="pal" data-ask="no">Pas intéressée</button></div></div>`;
+const stdRow=()=>`<div class="rdv-row cb-row hidden" id="stdrow"><b>Qu’a dit le standard ?</b><div class="cb-opts"><button class="pal" data-std="mail">Envoyer un mail</button><button class="pal" data-std="later">Rappeler un autre jour</button><button class="pal" data-std="num">M’a donné un numéro</button></div>
+ <div id="numbox" class="hidden" style="display:grid;gap:8px;margin-top:12px"><input type="tel" id="f-phone" class="inp" inputmode="tel" autocomplete="off" placeholder="Numéro à contacter"><input id="f-contact" class="inp" autocomplete="off" autocapitalize="words" placeholder="Nom de la personne (optionnel)"></div></div>`;
+function wireOutcome(o,onChange,nameFn){
+ const S=$('#sheet');
+ const paint=()=>{S.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.out===o.outcome||(t.dataset.out==='std'&&isStd(o.outcome))||(t.dataset.out==='reached'&&isR(o.outcome))));
+  $('#stdrow').classList.toggle('hidden',!isStd(o.outcome));
+  S.querySelectorAll('[data-std]').forEach(b=>b.classList.toggle('on',b.dataset.std===o.outcome));
+  $('#numbox').classList.toggle('hidden',o.outcome!=='num');
+  $('#rdvrow').classList.toggle('hidden',!isR(o.outcome));
+  $('#cbrow').classList.toggle('hidden',o.outcome!=='later');paintAsk(o)};
+ const set=k=>{o.outcome=k;if(k!=='reached'){o.rdv=false;o.ask=null}if(k==='later'&&!o.cb)o.cb=tomorrow();if(k!=='later')o.cb=null;wireCb(o,onChange,nameFn);paint();onChange()};
+ S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const k=t.dataset.out;
+  if(k==='std')set(isStd(o.outcome)?(o.allowNull?null:o.outcome):'std');else if(k==='reached')set(isR(o.outcome)?(o.allowNull?null:o.outcome):'reached');else set(o.outcome===k&&o.allowNull?null:k)});
+ S.querySelectorAll('[data-std]').forEach(b=>b.onclick=()=>{set(o.outcome===b.dataset.std?'std':b.dataset.std);if(o.outcome==='num')setTimeout(()=>$('#f-phone').focus(),50)});
+ const ph=$('#f-phone'),ct=$('#f-contact');ph.value=o.phone||'';ct.value=o.contact||'';
+ ph.oninput=()=>{o.phone=ph.value.trim();onChange()};ct.oninput=()=>{o.contact=ct.value.trim();onChange()};
+ wireAsk(o,onChange);wireCb(o,onChange,nameFn);paint()}
+const telLink=c=>c.phone?`<a class="cb-cal" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${I.phone.replace('class="i"','class="i" style="width:16px;height:16px"')} Appeler le ${esc(c.phone)}${c.contact?' · '+esc(c.contact):''}</a>`:'';
+const paintAsk=o=>document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.classList.toggle('on',b.dataset.ask==='no'?o.outcome==='no':o.ask===b.dataset.ask));
+function wireAsk(o,onChange){document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.onclick=()=>{if(b.dataset.ask==='no'){o.outcome=o.outcome==='no'?'reached':'no';o.ask=null;o.rdv=false}else{o.outcome='reached';o.ask=o.ask===b.dataset.ask?null:b.dataset.ask;o.rdv=o.ask==='rdv'}paintAsk(o);onChange()});if(o.rdv&&!o.ask)o.ask='rdv';paintAsk(o)}
 
 function clients(){const m=new Map();[...calls].sort((a,b)=>b.t-a.t).forEach(c=>{const k=norm(c.name);if(!m.has(k))m.set(k,c)});return m}
 
@@ -523,13 +547,14 @@ function openAdd(pre={}){
  <label class="lbl" for="f-name" style="margin-top:6px">Client</label>
  <input id="f-name" class="inp" list="f-cl" placeholder="Nom de l’entreprise" autocomplete="off" autocapitalize="words" value="${esc(f.name)}">
  <datalist id="f-cl">${[...CL.values()].slice(0,300).map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
- <div class="hint" id="f-hint"></div>
+ <div class="hint" id="f-hint"></div>${telLink(pre)}
  <div class="lbl">Domaine</div>
  <div class="picks">${MAIN.map(k=>`<button class="pick" data-d="${k}">${DOMAINS[k].label}</button>`).join('')}</div>
  <select id="f-dom" class="inp sel" aria-label="Tous les domaines"><option value="">Autre domaine…</option>${Object.entries(DOMAINS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select>
  <div class="sub-wrap" id="f-subw"></div>
  <div class="lbl">Résultat <span class="opt">· ou plus tard, depuis le journal</span></div>
  <div class="tiles" id="f-out">${tiles(null)}</div>
+ ${stdRow()}
  ${rdvRow(false,false)}
  ${cbRow(null,false)}
  <button class="cta" id="f-save">Enregistrer l’appel</button>`);
@@ -557,12 +582,12 @@ function openAdd(pre={}){
   if(c&&!f._touched){f.stars=c.stars||0;setDomain(c.domain||'',c.sub)}};
  nm.oninput=hint;if(f.name)hint();if(f.domain)setDomain(f.domain,f.sub);
  S.querySelector('.picks').addEventListener('click',()=>f._touched=true);
- S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const k=t.dataset.out;f.outcome=f.outcome===k?null:k;S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===f.outcome));$('#rdvrow').classList.toggle('hidden',f.outcome!=='reached');if(f.outcome!=='reached'){f.rdv=false;f.ask=null;paintAsk(f)}if(f.outcome==='later'&&!f.cb){f.cb=tomorrow();wireCb(f,()=>{},()=>nm.value.trim())}$('#cbrow').classList.toggle('hidden',f.outcome!=='later')});
- wireCb(f,()=>{},()=>nm.value.trim());
- wireAsk(f,()=>{});
+ f.allowNull=true;wireOutcome(f,()=>{},()=>nm.value.trim());
+
+
  $('#f-save').onclick=()=>{
   const name=nm.value.trim();if(!name){nm.classList.remove('shake');void nm.offsetWidth;nm.classList.add('shake');nm.focus();return}
-  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,u:Date.now(),dirty:1});
+  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,phone:f.outcome==='num'?f.phone||'':'',contact:f.outcome==='num'?f.contact||'':'',u:Date.now(),dirty:1});
   save();closeSheet();state.tab='journal';render();
   const[a,b]=range('day',0);const n=calls.filter(c=>c.t>=a&&c.t<b).length;
   toast(f.rdv?'<span class="s">★</span> RDV décroché, bravo !':`Appel enregistré · <span class="s">${n}/${goal}</span>`);
@@ -574,18 +599,19 @@ function openAdd(pre={}){
 
 function openCall(id){
  const c=calls.find(x=>x.id===id);if(!c)return;
- openSheet(`<div class="sh-head"><div class="q-head"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><div><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${dayLabel(c.t).toLowerCase()} ${hm(c.t)} · ${ord(nth(c))}</div></div></div><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
+ openSheet(`<div class="sh-head"><div class="q-head"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><div><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${dayLabel(c.t).toLowerCase()} ${hm(c.t)} · ${ord(nth(c))}</div>${telLink(c)}</div></div><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
  <div class="lbl">Comment ça s’est passé ?</div>
  <div class="tiles">${tiles(c.outcome)}</div>
- ${rdvRow(c.rdv,c.outcome==='reached')}
+ ${stdRow()}
+ ${rdvRow(c.rdv,isR(c.outcome))}
  ${cbRow(c.cb,c.outcome==='later')}
  <button class="cta" data-close>Terminé</button>
  <button class="ghost" id="again">${I.redo} Rappeler ce client</button>
  <button class="del" id="del">Supprimer cet appel</button>`);
  const S=$('#sheet');
- S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{c.outcome=t.dataset.out;if(c.outcome!=='reached'){c.rdv=false;c.ask=null}touch(c);S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===c.outcome));$('#rdvrow').classList.toggle('hidden',c.outcome!=='reached');paintAsk(c);if(c.outcome==='later'&&!c.cb){c.cb=tomorrow();wireCb(c,cbChg,()=>c.name)}if(c.outcome!=='later')c.cb=null;$('#cbrow').classList.toggle('hidden',c.outcome!=='later');save();render()});
- const cbChg=()=>{touch(c);save();render()};wireCb(c,cbChg,()=>c.name);
- wireAsk(c,()=>{touch(c);save();render();if(c.rdv){toast('<span class="s">★</span> RDV décroché, bravo !');navigator.vibrate&&navigator.vibrate([10,40,10])}});
+ let wasRdv=c.rdv;wireOutcome(c,()=>{touch(c);save();render();if(c.rdv&&!wasRdv){toast('<span class="s">★</span> RDV décroché, bravo !');navigator.vibrate&&navigator.vibrate([10,40,10])}wasRdv=c.rdv},()=>c.name);
+
+
  S.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
  $('#again').onclick=()=>{closeSheet();setTimeout(()=>openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars}),280)};
  $('#del').onclick=()=>{if(confirm('Supprimer cet appel ?')){c.del=true;touch(c);save();closeSheet();render()}};
@@ -597,7 +623,7 @@ let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on')
 $('#fab').onclick=()=>openAdd();
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{state.tab=t.dataset.tab;render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
- const cr=e.target.closest('.cbr');if(cr){const c=calls.find(x=>x.id===cr.dataset.id);return openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars})}
+ const cr=e.target.closest('.cbr');if(cr){const c=calls.find(x=>x.id===cr.dataset.id);return openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,phone:c.phone,contact:c.contact})}
  const r=e.target.closest('.row');if(r)return openCall(r.dataset.id);
  const p=e.target.closest('.seg button');if(p){state.period=p.dataset.p;state.offset=0;renderStats();return}
  const o=e.target.closest('.pnav .icon-btn');if(o){state.offset=Math.min(0,state.offset+ +o.dataset.o);renderStats();return}
@@ -622,14 +648,14 @@ const Sync={t:null,busy:false,
   try{
    const dirty=all.filter(c=>c.dirty);
    if(dirty.length){const sent=new Map(dirty.map(c=>[c.id,c.u]));
-    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,del:!!c.del,u:c.u||0}));
+    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,phone:c.phone||null,contact:c.contact||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,del:!!c.del,u:c.u||0}));
     const{error}=await sb.from('calls').upsert(rows);if(error)throw error;
     dirty.forEach(c=>{if(c.u===sent.get(c.id))c.dirty=0});ls.set(KEY,JSON.stringify(all))}
    let got=0;
    for(;;){let q=sb.from('calls').select('*').order('updated_at').limit(1000);if(meta.pull)q=q.gt('updated_at',meta.pull);
     const{data,error}=await q;if(error)throw error;if(!data.length)break;
     const map=new Map(all.map(c=>[c.id,c]));
-    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
+    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,phone:r.phone||'',contact:r.contact||'',outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
     meta.pull=data[data.length-1].updated_at;got+=data.length;if(data.length<1000)break}
    meta.last=Date.now();saveMeta();
    if(got){calls=all.filter(c=>!c.del);ls.set(KEY,JSON.stringify(all));render()}
@@ -717,9 +743,9 @@ function seed(){
    const t=d===0?Date.now()-(n-i)*11*60e3:+day+(9*60+i*(540/n)+R()*15)*60e3;
    let c;if(open.length&&R()<.42){c=open.splice(Math.floor(R()*open.length),1)[0]}else c=newClient();
    const pr=c.k===0?.13:c.k===1?.3:.42;let o,x=R();
-   if(x<pr)o=R()<.3?'no':'reached';else{x=R();o=x<.15?'ring':x<.3?'nr':x<.64?'mail':'later'}
-   c.k++;const rdv=o==='reached'&&R()<.3,ask=rdv?'rdv':o==='reached'&&R()<.45?'mail':null;
-   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,outcome:o,rdv,ask,cb:o==='later'&&d<6?+day+(1+Math.floor(R()*6))*DAY:null});
+   if(x<pr)o=R()<.3?'no':'reached';else{x=R();o=x<.15?'ring':x<.3?'nr':x<.6?'mail':x<.88||d>5?'later':'num'}
+   c.k++;const phone=o==='num'?'06 '+[0,0,0,0].map(()=>String(10+Math.floor(R()*90))).join(' '):'',contact=o==='num'?pick(['Claire','Julien','Inès','Marc','Sofia','Thomas'])+' (marketing)':'';const rdv=o==='reached'&&R()<.3,ask=rdv?'rdv':o==='reached'&&R()<.45?'mail':null;
+   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,outcome:o,rdv,ask,phone,contact,cb:o==='later'&&d<6?+day+(1+Math.floor(R()*6))*DAY:null});
    if(!isR(o)&&c.k<4)open.push(c);
   }}
  out[out.length-1].outcome=null;out[out.length-1].rdv=false;out[out.length-2].outcome=null;out[out.length-2].rdv=false;
@@ -731,12 +757,12 @@ if(H.includes('acct'))user={email:'deepfocus'};
 if(H.includes('stats'))state.tab='stats';
 ['day','week','month','quarter','year'].forEach(p=>{if(H.includes(p))state.period=p});
 render();
-{const n=rappels().filter(c=>c.cb<tomorrow()).length;if(n&&!H.includes('add')){setTimeout(()=>toast(`<span class="s">●</span> ${n} rappel${n>1?'s':''} à faire aujourd’hui`),600)}try{navigator.setAppBadge&&(n?navigator.setAppBadge(n):navigator.clearAppBadge())}catch(e){}}
+{const n=rappels().filter(c=>due(c)<tomorrow()).length;if(n&&!H.includes('add')){setTimeout(()=>toast(`<span class="s">●</span> ${n} rappel${n>1?'s':''} à faire aujourd’hui`),600)}try{navigator.setAppBadge&&(n?navigator.setAppBadge(n):navigator.clearAppBadge())}catch(e){}}
 initAuth();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 if(H.includes('data'))openAccount();
 if(H.includes('add'))openAdd({name:H.includes('fill')?'Hôtel Garance':'',noFocus:true});
-if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('later')){S.querySelector('.tile[data-out="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':'rdv')+'"]').click();S.scrollTop=400}},50)}
+if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('num')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="num"]').click();const ph=$('#f-phone');ph.value='06 41 27 88 10';ph.oninput();const ct=$('#f-contact');ct.value='Claire, directrice marketing';ct.oninput();S.scrollTop=400}else if(H.includes('later')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':H.includes('refus')?'no':'rdv')+'"]').click();S.scrollTop=400}},50)}
 if(H.includes('down'))setTimeout(()=>scrollTo(0,H.includes('stats')?720:9e3),80);
 })();
 </script>

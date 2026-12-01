@@ -9,6 +9,8 @@ create table if not exists public.calls (
   stars smallint,
   cb bigint,
   ask text,
+  phone text,
+  contact text,
   outcome text,
   rdv boolean not null default false,
   del boolean not null default false,
@@ -28,3 +30,5 @@ create index if not exists calls_user_updated on public.calls (user_id, updated_
 alter table public.calls add column if not exists stars smallint;
 alter table public.calls add column if not exists cb bigint;
 alter table public.calls add column if not exists ask text;
+alter table public.calls add column if not exists phone text;
+alter table public.calls add column if not exists contact text;
