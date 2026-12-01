@@ -186,6 +186,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .pick{padding:13px 12px;border-radius:15px;background:var(--fill);font-weight:620;font-size:15px;color:var(--ink2);transition:background .15s;text-align:center}
 .pick.on{background:var(--ink);color:var(--solid)}
 .sub-wrap{display:grid;gap:8px;margin-top:8px}
+.stars{display:flex;align-items:center;gap:2px;padding:8px 10px 8px 16px;background:var(--fill);border-radius:16px}
+.stars>span{font-size:14px;color:var(--ink3);margin-right:8px}
+.star{font-size:27px;line-height:1;padding:3px;color:var(--ink3);opacity:.35}
+.star.on{color:var(--sun);opacity:1}
+.pal{margin-left:auto;padding:8px 13px;border-radius:99px;font-size:13px;font-weight:650;color:var(--ink2);background:var(--fill)}
+.pal.on{background:var(--ink);color:var(--solid)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px;border-radius:18px;background:var(--fill);border:1.5px solid transparent}
 .tile .ti{width:30px;height:30px;border-radius:10px;display:grid;place-content:center}
@@ -243,6 +249,14 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .foot{font-size:13px;color:var(--ink3);margin-top:20px;line-height:1.5}
 .acc-line{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
 .acc-line span{color:var(--ink3)}
+.cb-row{display:block;animation:none}
+.pal.on[data-ask="rdv"]{background:var(--sun);color:#fff}
+.cb-opts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.cb-opts .inp{margin-top:2px;font-size:16px;padding:11px 14px}
+.cb-cal{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13.5px;font-weight:600;color:var(--sun-ink)}
+.cbs{background:linear-gradient(135deg,rgba(201,154,91,.14),transparent 70%),var(--card)}
+.o-due{background:var(--sun);color:#fff}
+.o-soon{background:var(--sand-soft);color:var(--sand)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -339,7 +353,8 @@ const som=d=>{d=sod(d);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function initials(n){const stop=/^(le|la|les|l'|de|du|des|d'|et|&|hôtel|hotel|maison|atelier|agence|studio|café|the)$/i;let w=n.trim().split(/\s+/);const f=w.filter(x=>!stop.test(x));if(f.length)w=f;return((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()}
-const domLabel=c=>c.sub||(DOMAINS[c.domain]?DOMAINS[c.domain].label:'Domaine non précisé');
+const starTxt=n=>n===6?'Palace':n?n+'★':'';
+const domLabel=c=>(c.sub||(DOMAINS[c.domain]?DOMAINS[c.domain].label:'Domaine non précisé'))+(c.domain==='hotel'&&c.stars?' · '+starTxt(c.stars):'');
 function dayLabel(t){const d=sod(t),today=sod(Date.now());const diff=Math.round((today-d)/DAY);if(diff===0)return'Aujourd’hui';if(diff===1)return'Hier';return cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}
 function nth(c){const k=norm(c.name);return calls.filter(x=>norm(x.name)===k&&x.t<=c.t).length}
 const ord=n=>n===1?'1er appel':n+'ᵉ appel';
@@ -366,8 +381,8 @@ function buckets(p,a,b){const out=[];
 
 function metrics(a,b){
  const P=calls.filter(c=>c.t>=a&&c.t<b);
- const m={n:P.length,reached:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,todo:0,P};
- P.forEach(c=>{if(c.outcome)m[c.outcome]++;else m.todo++;if(isR(c.outcome))m.dec++;if(c.rdv)m.rdv++});
+ const m={n:P.length,reached:0,askMail:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,todo:0,P};
+ P.forEach(c=>{if(c.outcome)m[c.outcome]++;else m.todo++;if(isR(c.outcome))m.dec++;if(c.ask==='mail'&&c.outcome==='reached')m.askMail++;if(c.rdv)m.rdv++});
  const by={};[...calls].sort((x,y)=>x.t-y.t).forEach(c=>{(by[norm(c.name)]=by[norm(c.name)]||[]).push(c)});
  const toReach=[],toRdv=[];
  Object.values(by).forEach(L=>{
@@ -379,10 +394,32 @@ function metrics(a,b){
  m.perRdv=m.rdv?m.n/m.rdv:null;m.perReach=m.dec?m.n/m.dec:null;
  return m}
 
+
+/* ---------- rappels ---------- */
+const tomorrow=()=>{const d=sod(Date.now());d.setDate(d.getDate()+1);return +d};
+const shortDay=t=>{const d=sod(t),diff=Math.round((d-sod(Date.now()))/DAY);return diff===0?'Aujourd’hui':diff===1?'Demain':diff<0?'En retard':cap(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))};
+function rappels(){const last={};calls.forEach(c=>{const k=norm(c.name);if(!last[k]||c.t>last[k].t)last[k]=c});return Object.values(last).filter(c=>c.outcome==='later'&&c.cb).sort((a,b)=>a.cb-b.cb)}
+const cbRow=(cb,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="cbrow"><b>Rappeler quand ?</b><small>Tu le retrouves en haut du journal le jour J</small>
+ <div class="cb-opts"><button class="pal" data-cb="t">Demain</button><button class="pal" data-cb="d">Choisir un jour</button><input type="date" id="cbdate" class="inp hidden"></div>
+ <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} Ajouter une alerte à mon calendrier</button></div>`;
+function wireCb(o,onChange,nameFn){
+ const R=$('#cbrow'),di=$('#cbdate');
+ const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ di.min=ymd(Date.now());
+ const paint=()=>{const isT=o.cb===tomorrow();R.querySelector('[data-cb="t"]').classList.toggle('on',isT);R.querySelector('[data-cb="d"]').classList.toggle('on',!!o.cb&&!isT);di.classList.toggle('hidden',!o.cb||isT);if(o.cb)di.value=ymd(o.cb);$('#cbcal').classList.toggle('hidden',!o.cb)};
+ R.querySelector('[data-cb="t"]').onclick=()=>{o.cb=tomorrow();paint();onChange()};
+ R.querySelector('[data-cb="d"]').onclick=()=>{if(!o.cb||o.cb===tomorrow()){o.cb=tomorrow()+DAY}paint();di.classList.remove('hidden');try{di.showPicker()}catch(e){di.focus()}onChange()};
+ di.onchange=()=>{if(!di.value)return;const[y,m,d]=di.value.split('-').map(Number);o.cb=+new Date(y,m-1,d);paint();onChange()};
+ $('#cbcal').onclick=()=>calendar({id:o.id||('n'+Date.now()),name:nameFn(),cb:o.cb});
+ paint()}
+function calendar(c){const d=new Date(c.cb),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+ const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Decroche//FR','BEGIN:VEVENT','UID:'+c.id+'@decroche','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T093000','DTEND:'+day+'T094500','SUMMARY:Rappeler '+(c.name||'un client').replace(/[,;]/g,' '),'DESCRIPTION:Rappel Décroché','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Rappeler '+(c.name||'').replace(/[,;]/g,' '),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);a.download='rappel.ics';document.body.appendChild(a);a.click();a.remove()}
+
 /* ---------- journal ---------- */
 function row(c,todo){
  const o=OUT[c.outcome];
- const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
+ const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
  return`<button class="row" data-id="${c.id}"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${todo?dayLabel(c.t).toLowerCase().replace('aujourd’hui','auj.')+' ':''}${hm(c.t)} · ${ord(nth(c))}</div></span>${chip}</button>`}
 
 function renderJournal(){
@@ -403,6 +440,8 @@ function renderJournal(){
    <div class="mini"><div><span class="dot"></span><b>${reached}</b> bonne${reached>1?'s':''} personne${reached>1?'s':''}</div><div><span class="dot sun"></span><b>${rdv}</b> rendez-vous</div></div>
    <button class="goal-btn" id="goal">Objectif : ${goal} / jour</button>
   </div></div>`;
+ const RP=rappels().filter(c=>c.cb<sod(Date.now()).getTime()+8*DAY),dueN=RP.filter(c=>c.cb<tomorrow()).length;
+ if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · appelé ${dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${c.cb<tomorrow()?'o-due':'o-soon'}">${shortDay(c.cb)}</span></button>`).join('')}</div>`}
  if(pending.length){h+=`<div class="sec"><h3>À qualifier</h3><span class="aside">Comment ça s’est passé ?</span></div>
   <div class="card pending list">${pending.slice(0,6).map(c=>row(c,true)).join('')}</div>`}
  const L=calls.filter(c=>c.outcome).sort((x,y)=>y.t-x.t);
@@ -437,6 +476,7 @@ function renderStats(){
  <div class="card funnel">
   <div class="f"><div class="f-top"><span>Appels passés</span><b>${m.n}</b></div><div class="track"><i style="width:${m.n?100:0}%"></i></div></div>
   <div class="f"><div class="f-top"><span>Bonne personne</span><b>${m.dec}<em>${pc(m.dec,m.n)}</em></b></div><div class="track"><i class="ink" style="width:${m.n?m.dec/m.n*100:0}%"></i></div></div>
+  <div class="f"><div class="f-top"><span>Demande d’infos par mail</span><b>${m.askMail}<em>${pc(m.askMail,m.n)}</em></b></div><div class="track"><i class="sand" style="width:${m.n?m.askMail/m.n*100:0}%"></i></div></div>
   <div class="f"><div class="f-top"><span>Rendez-vous</span><b>${m.rdv}<em>${pc(m.rdv,m.n)}</em></b></div><div class="track"><i class="sun" style="width:${m.n?Math.max(m.rdv?2:0,m.rdv/m.n*100):0}%"></i></div></div>
  </div>`;
  if(p!=='day'||m.n){h+=`<div class="sec"><h3>Activité</h3><span class="aside">max ${max} / ${p==='quarter'?'sem.':p==='year'?'mois':p==='day'?'heure':'jour'}</span></div>
@@ -456,12 +496,14 @@ function openSheet(html){const s=$('#sheet');s.innerHTML='<div class="grab"></di
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
 $('#scrim').onclick=closeSheet;
 const tiles=sel=>Object.entries(OUT).map(([k,o])=>`<button class="tile ${sel===k?'on':''}" data-out="${k}"><span class="ti ${o.cls}">${o.ico}</span><span><b>${o.t}</b><small>${o.s}</small></span></button>`).join('');
-const rdvRow=(on,show)=>`<div class="rdv-row ${show?'':'hidden'}" id="rdvrow"><div><b>Rendez-vous décroché ?</b><small>Tu peux l’activer plus tard aussi</small></div><button class="switch" id="rdvsw" role="switch" aria-checked="${!!on}" aria-label="Rendez-vous décroché"></button></div>`;
+const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle demande ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button></div></div>`;
+const paintAsk=o=>document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.classList.toggle('on',o.ask===b.dataset.ask));
+function wireAsk(o,onChange){document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.onclick=()=>{o.ask=o.ask===b.dataset.ask?null:b.dataset.ask;o.rdv=o.ask==='rdv';paintAsk(o);onChange()});if(o.rdv&&!o.ask)o.ask='rdv';paintAsk(o)}
 
 function clients(){const m=new Map();[...calls].sort((a,b)=>b.t-a.t).forEach(c=>{const k=norm(c.name);if(!m.has(k))m.set(k,c)});return m}
 
 function openAdd(pre={}){
- const f={name:pre.name||'',domain:pre.domain||'',sub:pre.sub||'',outcome:null,rdv:false};
+ const f={name:pre.name||'',domain:pre.domain||'',sub:pre.sub||'',stars:pre.stars||0,outcome:null,rdv:false};
  const CL=clients();
  openSheet(`<div class="sh-head"><h2>Nouvel appel</h2><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
  <label class="lbl" for="f-name" style="margin-top:6px">Client</label>
@@ -475,6 +517,7 @@ function openAdd(pre={}){
  <div class="lbl">Résultat <span class="opt">· ou plus tard, depuis le journal</span></div>
  <div class="tiles" id="f-out">${tiles(null)}</div>
  ${rdvRow(false,false)}
+ ${cbRow(null,false)}
  <button class="cta" id="f-save">Enregistrer l’appel</button>`);
  const S=$('#sheet');
  const setDomain=(d,sub)=>{f.domain=d;f.sub=sub||'';
@@ -488,20 +531,24 @@ function openAdd(pre={}){
   const ss=$('#f-sub'),st=$('#f-subt');
   if(ss)ss.onchange=()=>{if(ss.value==='__o'){st.classList.remove('hidden');st.focus();f.sub=st.value}else{st.classList.add('hidden');f.sub=ss.value}};
   st.oninput=()=>f.sub=st.value.trim();
+  if(d==='hotel'){w.insertAdjacentHTML('beforeend',`<div class="stars" id="f-stars"><span>Étoiles</span>${[1,2,3,4,5].map(n=>`<button class="star" data-s="${n}" aria-label="${n} étoile${n>1?'s':''}">★</button>`).join('')}<button class="pal" data-s="6">Palace</button></div>`);
+   const paint=()=>w.querySelectorAll('#f-stars [data-s]').forEach(b=>{const n=+b.dataset.s;b.classList.toggle('on',n===6?f.stars===6:f.stars>=n)});
+   w.querySelectorAll('#f-stars [data-s]').forEach(b=>b.onclick=()=>{const n=+b.dataset.s;f.stars=f.stars===n?0:n;paint()});paint()}
  };
  S.querySelectorAll('.pick').forEach(b=>b.onclick=()=>setDomain(f.domain===b.dataset.d?'':b.dataset.d));
  $('#f-dom').onchange=e=>setDomain(e.target.value);
  const nm=$('#f-name');
  const hint=()=>{const c=CL.get(norm(nm.value));const n=c?calls.filter(x=>norm(x.name)===norm(nm.value)).length:0;
   $('#f-hint').textContent=c?`${ord(n+1)} à ce client${isR(c.outcome)?' · décideur déjà joint':''}`:'';
-  if(c&&!f._touched)setDomain(c.domain||'',c.sub)};
+  if(c&&!f._touched){f.stars=c.stars||0;setDomain(c.domain||'',c.sub)}};
  nm.oninput=hint;if(f.name)hint();if(f.domain)setDomain(f.domain,f.sub);
  S.querySelector('.picks').addEventListener('click',()=>f._touched=true);
- S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const k=t.dataset.out;f.outcome=f.outcome===k?null:k;S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===f.outcome));$('#rdvrow').classList.toggle('hidden',f.outcome!=='reached');if(f.outcome!=='reached'){f.rdv=false;$('#rdvsw').setAttribute('aria-checked','false')}});
- $('#rdvsw').onclick=e=>{f.rdv=!f.rdv;e.currentTarget.setAttribute('aria-checked',f.rdv)};
+ S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const k=t.dataset.out;f.outcome=f.outcome===k?null:k;S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===f.outcome));$('#rdvrow').classList.toggle('hidden',f.outcome!=='reached');if(f.outcome!=='reached'){f.rdv=false;f.ask=null;paintAsk(f)}if(f.outcome==='later'&&!f.cb){f.cb=tomorrow();wireCb(f,()=>{},()=>nm.value.trim())}$('#cbrow').classList.toggle('hidden',f.outcome!=='later')});
+ wireCb(f,()=>{},()=>nm.value.trim());
+ wireAsk(f,()=>{});
  $('#f-save').onclick=()=>{
   const name=nm.value.trim();if(!name){nm.classList.remove('shake');void nm.offsetWidth;nm.classList.add('shake');nm.focus();return}
-  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,u:Date.now(),dirty:1});
+  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,u:Date.now(),dirty:1});
   save();closeSheet();state.tab='journal';render();
   const[a,b]=range('day',0);const n=calls.filter(c=>c.t>=a&&c.t<b).length;
   toast(f.rdv?'<span class="s">★</span> RDV décroché, bravo !':`Appel enregistré · <span class="s">${n}/${goal}</span>`);
@@ -517,14 +564,16 @@ function openCall(id){
  <div class="lbl">Comment ça s’est passé ?</div>
  <div class="tiles">${tiles(c.outcome)}</div>
  ${rdvRow(c.rdv,c.outcome==='reached')}
+ ${cbRow(c.cb,c.outcome==='later')}
  <button class="cta" data-close>Terminé</button>
  <button class="ghost" id="again">${I.redo} Rappeler ce client</button>
  <button class="del" id="del">Supprimer cet appel</button>`);
  const S=$('#sheet');
- S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{c.outcome=t.dataset.out;if(c.outcome!=='reached')c.rdv=false;touch(c);S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===c.outcome));$('#rdvrow').classList.toggle('hidden',c.outcome!=='reached');$('#rdvsw').setAttribute('aria-checked',c.rdv);save();render()});
- $('#rdvsw').onclick=e=>{c.rdv=!c.rdv;touch(c);e.currentTarget.setAttribute('aria-checked',c.rdv);save();render();if(c.rdv){toast('<span class="s">★</span> RDV décroché, bravo !');navigator.vibrate&&navigator.vibrate([10,40,10])}};
+ S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{c.outcome=t.dataset.out;if(c.outcome!=='reached'){c.rdv=false;c.ask=null}touch(c);S.querySelectorAll('.tile').forEach(x=>x.classList.toggle('on',x.dataset.out===c.outcome));$('#rdvrow').classList.toggle('hidden',c.outcome!=='reached');paintAsk(c);if(c.outcome==='later'&&!c.cb){c.cb=tomorrow();wireCb(c,cbChg,()=>c.name)}if(c.outcome!=='later')c.cb=null;$('#cbrow').classList.toggle('hidden',c.outcome!=='later');save();render()});
+ const cbChg=()=>{touch(c);save();render()};wireCb(c,cbChg,()=>c.name);
+ wireAsk(c,()=>{touch(c);save();render();if(c.rdv){toast('<span class="s">★</span> RDV décroché, bravo !');navigator.vibrate&&navigator.vibrate([10,40,10])}});
  S.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
- $('#again').onclick=()=>{closeSheet();setTimeout(()=>openAdd({name:c.name,domain:c.domain,sub:c.sub}),280)};
+ $('#again').onclick=()=>{closeSheet();setTimeout(()=>openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars}),280)};
  $('#del').onclick=()=>{if(confirm('Supprimer cet appel ?')){c.del=true;touch(c);save();closeSheet();render()}};
 }
 
@@ -534,6 +583,7 @@ let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on')
 $('#fab').onclick=()=>openAdd();
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{state.tab=t.dataset.tab;render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
+ const cr=e.target.closest('.cbr');if(cr){const c=calls.find(x=>x.id===cr.dataset.id);return openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars})}
  const r=e.target.closest('.row');if(r)return openCall(r.dataset.id);
  const p=e.target.closest('.seg button');if(p){state.period=p.dataset.p;state.offset=0;renderStats();return}
  const o=e.target.closest('.pnav .icon-btn');if(o){state.offset=Math.min(0,state.offset+ +o.dataset.o);renderStats();return}
@@ -557,14 +607,14 @@ const Sync={t:null,busy:false,
   try{
    const dirty=all.filter(c=>c.dirty);
    if(dirty.length){const sent=new Map(dirty.map(c=>[c.id,c.u]));
-    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,outcome:c.outcome||null,rdv:!!c.rdv,del:!!c.del,u:c.u||0}));
+    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,del:!!c.del,u:c.u||0}));
     const{error}=await sb.from('calls').upsert(rows);if(error)throw error;
     dirty.forEach(c=>{if(c.u===sent.get(c.id))c.dirty=0});ls.set(KEY,JSON.stringify(all))}
    let got=0;
    for(;;){let q=sb.from('calls').select('*').order('updated_at').limit(1000);if(meta.pull)q=q.gt('updated_at',meta.pull);
     const{data,error}=await q;if(error)throw error;if(!data.length)break;
     const map=new Map(all.map(c=>[c.id,c]));
-    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',outcome:r.outcome,rdv:r.rdv,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
+    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
     meta.pull=data[data.length-1].updated_at;got+=data.length;if(data.length<1000)break}
    meta.last=Date.now();saveMeta();
    if(got){calls=all.filter(c=>!c.del);ls.set(KEY,JSON.stringify(all));render()}
@@ -621,7 +671,7 @@ function seed(){
  const TPL={hotel:['Hôtel {X}','Hôtel {X}','Maison {X}'],immo:['{X} Immobilier','Agence {X}','Studio {X} Architectes'],brand:['Maison {X}','{X} Paris','{X} Studio'],artisan:['Atelier {X}'],resto:['Le Comptoir {X}','Café {X}'],beaute:['Spa {X}'],event:['{X} Events'],culture:['Galerie {X}'],retail:['{X} Concept-store']};
  const DW=[['hotel',.27],['immo',.2],['brand',.25],['artisan',.17],['resto',.05],['beaute',.02],['event',.02],['culture',.01],['retail',.01]];
  const used=new Set(),open=[];const out=[];const now=new Date();
- const newClient=()=>{let x=R(),d='hotel';for(const[k,w]of DW){if((x-=w)<0){d=k;break}}let n,i=0;do{n=pick(TPL[d]).replace('{X}',pick(W)+(i>6?' '+pick(W):''));i++}while(used.has(n));used.add(n);return{name:n,domain:d,sub:pick(DOMAINS[d].subs),k:0}};
+ const newClient=()=>{let x=R(),d='hotel';for(const[k,w]of DW){if((x-=w)<0){d=k;break}}let n,i=0;do{n=pick(TPL[d]).replace('{X}',pick(W)+(i>6?' '+pick(W):''));i++}while(used.has(n));used.add(n);return{name:n,domain:d,sub:pick(DOMAINS[d].subs),stars:d==='hotel'?pick([3,4,4,4,5,5,6]):0,k:0}};
  for(let d=150;d>=0;d--){const day=sod(now);day.setDate(day.getDate()-d);const wd=day.getDay();if(wd===0||wd===6)continue;
   const n=d===0?9:5+Math.floor(R()*15);
   for(let i=0;i<n;i++){
@@ -629,8 +679,8 @@ function seed(){
    let c;if(open.length&&R()<.42){c=open.splice(Math.floor(R()*open.length),1)[0]}else c=newClient();
    const pr=c.k===0?.13:c.k===1?.3:.42;let o,x=R();
    if(x<pr)o=R()<.3?'no':'reached';else{x=R();o=x<.15?'ring':x<.3?'nr':x<.64?'mail':'later'}
-   c.k++;const rdv=o==='reached'&&R()<.3;
-   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,outcome:o,rdv});
+   c.k++;const rdv=o==='reached'&&R()<.3,ask=rdv?'rdv':o==='reached'&&R()<.45?'mail':null;
+   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,outcome:o,rdv,ask,cb:o==='later'&&d<6?+day+(1+Math.floor(R()*6))*DAY:null});
    if(!isR(o)&&c.k<4)open.push(c);
   }}
  out[out.length-1].outcome=null;out[out.length-1].rdv=false;out[out.length-2].outcome=null;out[out.length-2].rdv=false;
@@ -642,10 +692,11 @@ if(H.includes('acct'))user={email:'deepfocus'};
 if(H.includes('stats'))state.tab='stats';
 ['day','week','month','quarter','year'].forEach(p=>{if(H.includes(p))state.period=p});
 render();
+{const n=rappels().filter(c=>c.cb<tomorrow()).length;if(n&&!H.includes('add')){setTimeout(()=>toast(`<span class="s">●</span> ${n} rappel${n>1?'s':''} à faire aujourd’hui`),600)}try{navigator.setAppBadge&&(n?navigator.setAppBadge(n):navigator.clearAppBadge())}catch(e){}}
 initAuth();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 if(H.includes('add'))openAdd({name:H.includes('fill')?'Hôtel Garance':'',noFocus:true});
-if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();S.querySelector('.tile[data-out="reached"]').click();$('#rdvsw').click()},50)}
+if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('later')){S.querySelector('.tile[data-out="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':'rdv')+'"]').click();S.scrollTop=400}},50)}
 if(H.includes('down'))setTimeout(()=>scrollTo(0,H.includes('stats')?720:9e3),80);
 })();
 </script>

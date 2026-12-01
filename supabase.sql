@@ -6,6 +6,9 @@ create table if not exists public.calls (
   name text not null,
   domain text,
   sub text,
+  stars smallint,
+  cb bigint,
+  ask text,
   outcome text,
   rdv boolean not null default false,
   del boolean not null default false,
@@ -20,3 +23,8 @@ begin new.updated_at = now(); return new; end $$;
 create trigger calls_touch before insert or update on public.calls
   for each row execute function public.calls_touch();
 create index if not exists calls_user_updated on public.calls (user_id, updated_at);
+
+-- Si la table existe déjà :
+alter table public.calls add column if not exists stars smallint;
+alter table public.calls add column if not exists cb bigint;
+alter table public.calls add column if not exists ask text;
