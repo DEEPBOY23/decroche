@@ -101,6 +101,12 @@ h2{font-size:20px;letter-spacing:-.015em;font-weight:700}
 .o-no{background:rgba(120,120,135,.2);color:var(--ink2);text-decoration:line-through;text-decoration-thickness:1px}
 .o-rdv{background:var(--sun);color:#fff}
 .o-todo{color:var(--sun-ink);box-shadow:inset 0 0 0 1.5px var(--sun)}
+.row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.row.press{background:var(--fill);border-radius:14px;transition:background .3s}
+.i.pin-i{display:inline-block;width:14px;height:14px;vertical-align:-1px;margin-right:4px;color:var(--sun)}
+.acts{display:grid;gap:8px;margin-top:16px}.acts button{display:flex;align-items:center;gap:12px;width:100%;padding:15px 16px;border-radius:16px;background:var(--fill);font-size:15.5px;font-weight:620;text-align:left}
+.acts button svg{width:19px;height:19px}.acts .danger{color:#E5484D}.acts .danger.sure{background:#E5484D;color:#fff}
+.am{padding:14px 2px;border-bottom:1px solid var(--line);width:100%;text-align:left;display:block}.am:last-child{border-bottom:0}.am p{font-size:15px;line-height:1.45}.am small{display:block;margin-top:5px;color:var(--ink3);font-size:12.5px}
 .more{display:block;margin:14px auto 0;font-size:14px;font-weight:600;color:var(--ink2);padding:10px 18px;border-radius:999px;background:var(--fill)}
 .empty{text-align:center;padding:34px 20px;color:var(--ink3)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
@@ -403,6 +409,9 @@ const I={
  target:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
  cal:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M9 15l2 2 4-4"/></svg>',
  desk:'<svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="17" y="14" width="4.5" height="6.5" rx="1.8"/></svg>',
+ pin:'<svg class="i" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg>',
+ trash:'<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+ bulb2:'<svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
  redo:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>',
 };
 const OUT={
@@ -485,7 +494,7 @@ const cbRow=(cb,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="cbro
  <div class="cb-opts"><button class="pal" data-cb="0">Plus tard aujourd’hui</button><button class="pal" data-cb="1">Demain</button><button class="pal" data-cb="d">Autre jour</button><input type="date" id="cbdate" class="inp hidden"></div>
  <small style="display:block;margin-top:14px">Créneau</small><div class="cb-opts" id="cbslots"></div>
  <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><small>ou à</small><input type="time" id="cbtime" class="inp" step="900" style="width:120px;height:40px"></div>
- <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} <span id="cbcal-t">Mettre dans mon agenda</span></button></div>`;
+ <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} <span id="cbcal-t">Ajouter à Google Agenda</span></button></div>`;
 function wireCb(o,onChange,nameFn){
  const R=$('#cbrow'),di=$('#cbdate'),ti=$('#cbtime'),SL=$('#cbslots');
  const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -500,7 +509,7 @@ function wireCb(o,onChange,nameFn){
   const t=o.cb&&hasT(o.cb)?new Date(o.cb):null;ti.value=t?p2(t.getHours())+':'+p2(t.getMinutes()):'';
   SL.innerHTML=slots().map(h=>`<button class="pal ${t&&t.getHours()===h&&!t.getMinutes()?'on':''}" data-h="${h}">${h} h</button>`).join('');
   SL.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(t&&t.getHours()===h&&!t.getMinutes())setTime(0,0);else setTime(h,0);paint();onChange()});
-  $('#cbcal').classList.toggle('hidden',!o.cb);$('#cbcal-t').textContent=o.cb?'Mettre dans mon agenda · '+cbLabel(o.cb).replace('Auj.','aujourd’hui'):'Mettre dans mon agenda';
+  $('#cbcal').classList.toggle('hidden',!o.cb);$('#cbcal-t').textContent=o.cb?'Ajouter à Google Agenda · '+cbLabel(o.cb).replace('Auj.','aujourd’hui'):'Ajouter à Google Agenda';
   R.classList.toggle('hidden',!cbOn(o))};
  cbRepaint=paint;
  R.querySelector('[data-cb="0"]').onclick=()=>{setDay(Date.now());paint();onChange()};
@@ -510,12 +519,12 @@ function wireCb(o,onChange,nameFn){
  ti.onchange=()=>{if(!ti.value){setTime(0,0)}else{const[h,m]=ti.value.split(':').map(Number);if(!o.cb)o.cb=+sod(Date.now());setTime(h,m)}paint();onChange()};
  $('#cbcal').onclick=()=>calendar({id:o.id||('n'+Date.now()),name:nameFn(),cb:o.cb,phone:o.phone,contact:o.contact});
  paint()}
-function calendar(c){const d=new Date(c.cb),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
- const T=hasT(c.cb)?p(d.getHours())+p(d.getMinutes())+'00':'093000',e=new Date(hasT(c.cb)?+d+15*60e3:+d+(9*60+45)*60e3),TE=p(e.getHours())+p(e.getMinutes())+'00';
- const cl=x=>String(x||'').replace(/[\\,;]/g,' ').replace(/\n/g,' ');
- const desc=['Rappel Décroché',c.contact?'Demander : '+cl(c.contact):'',c.phone?'Tél : '+cl(c.phone):'','https://deepboy23.github.io/decroche/'].filter(Boolean).join('\\n');
- const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Decroche//FR','BEGIN:VEVENT','UID:'+c.id+'-'+c.cb+'@decroche','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T'+T,'DTEND:'+day+'T'+TE,'SUMMARY:📞 Rappeler '+cl(c.name||'un client'),'DESCRIPTION:'+desc,'BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:Rappeler '+cl(c.name),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
- const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);a.download='rappel.ics';document.body.appendChild(a);a.click();a.remove()}
+function calendar(c){const d=new Date(c.cb),p=n=>String(n).padStart(2,'0');
+ const st=hasT(c.cb)?d:new Date(+sod(c.cb)+(9*60+30)*60e3),en=new Date(+st+15*60e3);
+ const f=x=>x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+'00';
+ const details=['Rappel noté dans Décroché',c.contact?'Demander : '+c.contact:'',c.phone?'Tél : '+c.phone:'','https://deepboy23.github.io/decroche/'].filter(Boolean).join('\n');
+ const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('📞 Rappeler '+(c.name||'un client'))+'&dates='+f(st)+'/'+f(en)+'&ctz=Europe%2FParis&details='+encodeURIComponent(details);
+ window.open(u,'_blank','noopener')}
 
 /* ---------- bandeau Safari ---------- */
 let nudgeOff=false;
@@ -526,7 +535,7 @@ function nudge(){if(nudgeOff||!(inBrowserOnPhone()||location.hash.includes('safa
 function row(c,todo){
  const o=OUT[c.outcome];
  const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':c.ask==='cb'&&c.outcome==='reached'?`<span class="chip o-later">À rappeler${c.cb?' · '+cbLabel(c.cb):''}</span>`:c.outcome==='mail'&&c.mto?`<span class="chip o-mail">Mail · ${MTO[c.mto]}</span>`:c.outcome==='ext'&&c.ask==='ok'?'<span class="chip o-reached">Presta ext. · intéressé</span>':o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
- return`<button class="row" data-id="${c.id}"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${todo?dayLabel(c.t).toLowerCase().replace('aujourd’hui','auj.')+' ':''}${hm(c.t)} · ${ord(nth(c))}</div></span>${chip}</button>`}
+ return`<button class="row" data-id="${c.id}"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${c.pin?I.pin.replace('class="i"','class="i pin-i"'):''}${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${todo?dayLabel(c.t).toLowerCase().replace('aujourd’hui','auj.')+' ':''}${hm(c.t)} · ${ord(nth(c))}</div></span>${chip}</button>`}
 
 function renderJournal(){
  const[a,b]=range('day',0);
@@ -547,6 +556,8 @@ function renderJournal(){
    <div class="mini"><div><span class="dot"></span><b>${reached}</b> bonne${reached>1?'s':''} personne${reached>1?'s':''}</div><div><span class="dot sun"></span><b>${rdv}</b> rendez-vous</div></div>
    <button class="goal-btn" id="goal">Objectif : ${goal} / jour</button>
   </div></div>`;
+ const PN=calls.filter(c=>c.pin).sort((x,y)=>y.pin-x.pin);
+ if(PN.length)h+=`<div class="sec"><h3>Épinglés</h3><span class="aside">appui long pour retirer</span></div><div class="card list">${PN.map(c=>row(c,true)).join('')}</div>`;
  const RP=rappels().filter(c=>due(c)<sod(Date.now()).getTime()+8*DAY),dueN=RP.filter(c=>due(c)<tomorrow()).length;
  if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${c.outcome==='num'?'n° donné '+esc(c.phone||''):(c.outcome==='reached'?'bonne personne · ':'')+'appelé '+dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${due(c)<tomorrow()?'o-due':'o-soon'}">${c.outcome==='num'?'Nouveau n°':cbLabel(c.cb)}</span></button>`).join('')}</div>`}
  if(pending.length){h+=`<div class="sec"><h3>À qualifier</h3><span class="aside">Comment ça s’est passé ?</span></div>
@@ -592,6 +603,7 @@ function renderStats(){
  <div class="legend"><span><i style="background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)"></i>Appels</span><span><i style="background:var(--ink)"></i>Bonne personne</span><span><i style="background:var(--sun);border-radius:50%"></i>RDV</span></div></div>`}
  h+=`<div class="sec"><h3>Issue des appels</h3><span class="aside">${m.todo?m.todo+' à qualifier':''}</span></div>
  <div class="card funnel">${[['ring','nr'],['nr','nr'],['tr','mail'],['ext','nr'],['mail','mail'],['later','sand'],['num','mail'],['std','mail'],['reached','ink'],['no','nr']].filter(([k])=>k!=='std'||m.std).map(([k,cl])=>`<div class="f"><div class="f-top"><span>${k==='tr'?'Standard → transfert direction':k==='ext'?'Standard → presta externe':k==='mail'?'Standard → mail':k==='later'?'Standard → rappeler':k==='num'?'Standard → n° donné':k==='std'?'Standard (sans précision)':OUT[k].t}</span><b>${m[k]}<em>${pc(m[k],q)}</em></b></div><div class="track"><i class="${cl}" style="width:${q?m[k]/q*100:0}%"></i></div></div>`).join('')}</div>`;
+ {const A=amelList();h+=`<div class="sec"><h3>Mes axes d’amélioration</h3><span class="aside">${A.length?A.length+' note'+(A.length>1?'s':''):''}</span></div><div class="card" style="padding:2px 18px">${A.length?A.slice(0,3).map(amItem).join('')+(A.length>3?`<button class="more" id="axes" style="margin:10px auto 14px">Tout voir (${A.length})</button>`:''):'<p style="padding:16px 0;color:var(--ink3);font-size:14.5px">Après un appel, écris dans l’onglet <b>Amélioration</b> des notes ce que tu ferais mieux. Tout se retrouve ici.</p>'}</div>`}
  if(D.length)h+=`<div class="sec"><h3>Par domaine</h3></div><div class="card" style="padding:8px 18px">${D.map(([k,v])=>`<div class="dom"><div class="dn"><p>${esc(DOMAINS[k]?DOMAINS[k].label:'Autre')}</p><div class="track" style="height:6px"><i class="ink" style="width:${v.n/dmax*100}%;opacity:.75"></i></div></div><div class="dv"><b>${v.n}</b>${v.v?`<span class="r">${v.v} RDV</span>`:`${v.r} déc.`}</div></div>`).join('')}</div>`;
  $('#v-stats').innerHTML=h;
 }
@@ -853,12 +865,40 @@ $('#ideas').onclick=()=>openIdeas();paintIdeas();
 
 let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 
+/* ---------- appui long : épingler / supprimer ---------- */
+function openActions(id){const c=calls.find(x=>x.id===id);if(!c)return;
+ openSheet(`<div class="sh-head" style="margin-bottom:4px"><h2>${esc(c.name)}</h2><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div><small style="color:var(--ink3)">${fullDate(c.t)} · ${hm(c.t)} · ${esc((OUT[c.outcome]||{chip:'À qualifier'}).chip)}</small>
+ <div class="acts"><button id="a-pin">${I.pin} ${c.pin?'Retirer l’épingle':'Épingler en haut du journal'}</button><button id="a-open">${I.redo} Ouvrir la fiche</button><button class="danger" id="a-del">${I.trash} <span>Supprimer cet appel</span></button></div>`);
+ $('#sheet [data-close]').onclick=closeSheet;
+ $('#a-pin').onclick=()=>{c.pin=c.pin?0:Date.now();touch(c);save();closeSheet();render();toast(c.pin?'📌 Épinglé':'Épingle retirée')};
+ $('#a-open').onclick=()=>openCall(id);
+ const d=$('#a-del');d.onclick=()=>{if(!d.classList.contains('sure')){d.classList.add('sure');d.querySelector('span').textContent='Touche encore pour confirmer';return}c.del=true;c.pin=0;touch(c);save();closeSheet();render();toast('Appel supprimé')};
+ navigator.vibrate&&navigator.vibrate(15)}
+let lp=null,lpFired=false;
+document.addEventListener('pointerdown',e=>{const r=e.target.closest('#v-journal .row');if(!r||e.button>0)return;lpFired=false;const x=e.clientX,y=e.clientY;r.classList.add('press');
+ lp={r,x,y,t:setTimeout(()=>{lpFired=true;r.classList.remove('press');openActions(r.dataset.id)},550)}});
+const lpEnd=()=>{if(lp){clearTimeout(lp.t);lp.r.classList.remove('press');lp=null}};
+document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)lpEnd()});
+['pointerup','pointercancel','scroll'].forEach(k=>document.addEventListener(k,lpEnd,true));
+document.addEventListener('contextmenu',e=>{const r=e.target.closest('#v-journal .row');if(r){e.preventDefault();lpEnd();lpFired=true;openActions(r.dataset.id)}});
+
+/* ---------- mes axes d'amélioration ---------- */
+const amelList=()=>calls.filter(c=>(c.amel||'').trim()).sort((a,b)=>b.t-a.t);
+const amItem=c=>`<button class="am" data-am="${c.id}"><p>${esc(c.amel)}</p><small>${esc(c.name)} · ${dayLabel(c.t).toLowerCase()} ${hm(c.t)}</small></button>`;
+function openAxes(){const L=amelList();
+ openSheet(`<div class="sh-head" style="margin-bottom:4px"><h2>Mes axes d’amélioration</h2><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div><small style="color:var(--ink3)">${L.length} note${L.length>1?'s':''} · de la plus récente à la plus ancienne. Touche une note pour ouvrir l’appel.</small>
+ <div class="card list" style="margin-top:14px;padding:0 16px">${L.map(amItem).join('')||'<p style="padding:16px 0;color:var(--ink3)">Rien pour l’instant.</p>'}</div>`);
+ $('#sheet [data-close]').onclick=closeSheet;
+ $('#sheet').querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>openCall(b.dataset.am))}
+
 /* ---------- events ---------- */
 $('#fab').onclick=()=>openAdd();
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{state.tab=t.dataset.tab;render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
  const cr=e.target.closest('.cbr');if(cr){const c=calls.find(x=>x.id===cr.dataset.id);return openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,phone:c.phone,contact:c.contact})}
- const r=e.target.closest('.row');if(r)return openCall(r.dataset.id);
+ if(e.target.closest('[data-am]')&&!e.target.closest('#sheet'))return openCall(e.target.closest('[data-am]').dataset.am);
+ if(e.target.closest('#axes'))return openAxes();
+ const r=e.target.closest('.row');if(r){if(lpFired){lpFired=false;return}return openCall(r.dataset.id)}
  const p=e.target.closest('.seg button');if(p){state.period=p.dataset.p;state.offset=0;renderStats();return}
  const o=e.target.closest('.pnav .icon-btn');if(o){state.offset=Math.min(0,state.offset+ +o.dataset.o);renderStats();return}
  if(e.target.closest('#nudge-x')){nudgeOff=true;renderJournal();return}
@@ -882,14 +922,14 @@ const Sync={t:null,busy:false,
   try{
    const dirty=all.filter(c=>c.dirty);
    if(dirty.length){const sent=new Map(dirty.map(c=>[c.id,c.u]));
-    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,phone:c.phone||null,contact:c.contact||null,email:c.email||null,mto:c.mto||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,obs:c.obs||null,recap:c.recap||null,amel:c.amel||null,qa:c.qa||null,del:!!c.del,u:c.u||0}));
+    const rows=dirty.map(c=>({id:c.id,t:c.t,name:c.name,domain:c.domain||null,sub:c.sub||null,stars:c.stars||null,cb:c.cb||null,phone:c.phone||null,contact:c.contact||null,email:c.email||null,mto:c.mto||null,outcome:c.outcome||null,rdv:!!c.rdv,ask:c.ask||null,obs:c.obs||null,recap:c.recap||null,amel:c.amel||null,qa:c.qa||null,pin:c.pin||null,del:!!c.del,u:c.u||0}));
     const{error}=await sb.from('calls').upsert(rows);if(error)throw error;
     dirty.forEach(c=>{if(c.u===sent.get(c.id))c.dirty=0});ls.set(KEY,JSON.stringify(all))}
    let got=0;
    for(;;){let q=sb.from('calls').select('*').order('updated_at').limit(1000);if(meta.pull)q=q.gt('updated_at',meta.pull);
     const{data,error}=await q;if(error)throw error;if(!data.length)break;
     const map=new Map(all.map(c=>[c.id,c]));
-    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,phone:r.phone||'',contact:r.contact||'',email:r.email||'',mto:r.mto||null,outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,obs:r.obs||'',recap:r.recap||'',amel:r.amel||'',qa:r.qa||null,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
+    data.forEach(r=>{const l=map.get(r.id);if(l&&l.dirty&&l.u>+r.u)return;const c={id:r.id,t:+r.t,name:r.name,domain:r.domain||'',sub:r.sub||'',stars:r.stars||0,cb:r.cb?+r.cb:null,phone:r.phone||'',contact:r.contact||'',email:r.email||'',mto:r.mto||null,outcome:r.outcome,rdv:r.rdv,ask:r.ask||null,obs:r.obs||'',recap:r.recap||'',amel:r.amel||'',qa:r.qa||null,pin:r.pin?+r.pin:0,del:r.del,u:+r.u,dirty:0};if(l)Object.assign(l,c);else all.push(c)});
     meta.pull=data[data.length-1].updated_at;got+=data.length;if(data.length<1000)break}
    meta.last=Date.now();saveMeta();
    if(got){calls=all.filter(c=>!c.del);ls.set(KEY,JSON.stringify(all));render()}
@@ -983,7 +1023,8 @@ function seed(){
    let obs='',recap='',qa=null,who=contact;
    if(isStd(o)&&R()<.6){obs=pick(['Standard sympa, demander Julie à l’accueil','Rénové au printemps, aucune vidéo sur leur Insta','Nouveau directeur depuis septembre','Très actifs sur LinkedIn, peu sur Insta','Réouverture du rooftop en avril']);if(R()<.6)recap=pick(['Rappeler le directeur jeudi matin, c’est lui qui gère la com’','Envoyer la plaquette à l’adresse générale, ils transmettent','La responsable marketing est en congés jusqu’à lundi']);qa={vid:pick(['now','past','never','nsp'])};if(!who&&R()<.6)who=pick(['M. Laurent, direction','Service communication','Inès, marketing'])}
    if(isR(o)&&R()<.75){obs=pick(['Ouverte, curieuse, budget à valider','Veut voir des exemples hôtellerie','Pas le moment, revenir en janvier']);recap=pick(['Besoin d’une vidéo pour la réouverture, envoyer 3 références','Veut un devis pour 3 Reels par mois','Tout est fait en interne par une stagiaire, pas convaincue']);qa={vid:pick(['past','never']),need:pick(['Vidéo de présentation du lieu','Contenu Insta régulier','Teaser pour un événement']),soc:pick(['Elle-même','Léa, chargée de com’','Une agence à Paris']),sty:[pick(['Reels','Coulisses','Interview']),pick(['Visite','Témoignages'])]}}
-   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,outcome:o,rdv,ask,phone,contact:who,obs,recap,qa,cb:o==='later'&&d<6?+day+(1+Math.floor(R()*6))*DAY:null});
+   const amel=(isStd(o)||isR(o))&&R()<.04?pick(['Demander le prénom du standard dès le début','Moins parler, poser la question du besoin plus tôt','Préparer 2 exemples hôtels avant d’appeler','Ne pas proposer le mail trop vite, insister pour la direction','Annoncer le prix seulement après le besoin','Noter le nom de l’agence qui gère leurs réseaux']):'';
+   out.push({id:'d'+out.length,t,name:c.name,domain:c.domain,sub:c.sub,stars:c.stars,outcome:o,rdv,ask,phone,contact:who,obs,recap,amel,qa,cb:o==='later'&&d<6?+day+(1+Math.floor(R()*6))*DAY:null});
    if(!isR(o)&&c.k<4)open.push(c);
   }}
  out[out.length-1].outcome=null;out[out.length-1].rdv=false;out[out.length-2].outcome=null;out[out.length-2].rdv=false;
@@ -1009,6 +1050,8 @@ if(H.includes('q')||H.includes('warn'))setTimeout(()=>{const S=$('#sheet'),v=(se
   S.scrollTop=H.includes('bot')?9e3:H.includes('mid')?560:H.includes('later')?900:430}
  if(H.includes('warn')){k('#f-save');setTimeout(()=>S.scrollTop=9e3,60)}},150);
 if(H.includes('fiche')){const G={};calls.forEach(c=>{const n=norm(c.name);(G[n]=G[n]||[]).push(c)});const L=Object.values(G).filter(a=>a.length>=3&&a.filter(c=>c.obs||c.recap).length>=2).sort((a,b)=>Math.max(...b.map(c=>c.t))-Math.max(...a.map(c=>c.t)))[0];if(L){const c=L.sort((a,b)=>b.t-a.t)[0];if(!c.obs){c.obs='Ouverte, veut voir des exemples hôtellerie';c.recap=c.recap||'Rappeler après le 15 avec 3 références'}setTimeout(()=>{openCall(c.id);setTimeout(()=>{const S=$('#sheet');if(H.includes('bot')){const h=S.querySelector('.hist');h&&(S.scrollTop=h.offsetTop-260)}else S.scrollTop=H.includes('mid')?600:0;if(H.includes('leave')){$('#sheet').querySelector('.cta').click()}if(H.includes('edit')){$('#edit').click();S.scrollTop=0}},60)},60)}}
+if(H.includes('epingle')){const L=calls.filter(c=>c.outcome).sort((x,y)=>y.t-x.t);L[2].pin=Date.now();L[5].pin=Date.now()-1;render();if(H.includes('menu'))setTimeout(()=>openActions(L[1].id),300)}
+if(H.includes('axes')){state.tab='stats';render();if(H.includes('tout'))setTimeout(openAxes,300);else setTimeout(()=>{const x=document.querySelector('#v-stats .am');x&&x.closest('.card').scrollIntoView({block:'center'})},300)}
 if(H.includes('retours')){RT=[{id:'r1',t:Date.now()-26*3600e3,k:'bug',txt:'Le clavier cache le bouton Enregistrer sur la fiche',sent:0},{id:'r2',t:Date.now()-2*3600e3,k:'idee',txt:'Pouvoir filtrer le journal par domaine (que les hôtels)',sent:0},{id:'r3',t:Date.now()-5*86400e3,k:'gene',txt:'Trop de clics pour noter un « Pas décroché »',sent:Date.now()-4*86400e3}];paintIdeas();if(!H.includes('nav'))setTimeout(()=>{openIdeas();if(H.includes('typed')){$('#rv-txt').value='Ajouter un bouton pour rappeler directement depuis la fiche';$('#sheet').querySelector('[data-k="idee"]').click()}},60)}
 if(H.includes('last'))setTimeout(()=>{const b=[...document.querySelectorAll('.cbr')].find(r=>{const c=calls.find(x=>x.id===r.dataset.id);return c&&calls.some(x=>norm(x.name)===norm(c.name)&&x.recap)});b&&b.click()},80);
 if(H.includes('down'))setTimeout(()=>scrollTo(0,H.includes('stats')?720:9e3),80);

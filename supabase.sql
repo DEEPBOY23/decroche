@@ -17,6 +17,7 @@ create table if not exists public.calls (
   recap text,
   amel text,
   qa jsonb,
+  pin bigint,
   outcome text,
   rdv boolean not null default false,
   del boolean not null default false,
@@ -44,3 +45,4 @@ alter table public.calls add column if not exists obs text;
 alter table public.calls add column if not exists recap text;
 alter table public.calls add column if not exists qa jsonb;
 alter table public.calls add column if not exists amel text;
+alter table public.calls add column if not exists pin bigint;
