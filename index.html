@@ -109,6 +109,11 @@ h2{font-size:20px;letter-spacing:-.015em;font-weight:700}
 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;align-items:center;gap:6px;padding:7px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke);box-shadow:0 18px 40px -16px rgba(20,20,30,.35);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);z-index:20}
 .tab{display:flex;align-items:center;gap:7px;height:48px;padding:0 18px;border-radius:999px;font-weight:620;font-size:14px;color:var(--ink3);transition:background .2s,color .2s}
 .tab.on{background:var(--solid);color:var(--ink);box-shadow:0 2px 8px -3px rgba(0,0,0,.15)}
+.ibtn{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-content:center;color:var(--ink3);transition:background .2s}
+.ibtn:active{background:var(--solid)}
+.ibtn .lbl-d{display:none}
+.nb{position:absolute;top:4px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--sun);color:#fff;font:700 10.5px/17px inherit;font-style:normal;text-align:center;display:none}
+.nb.on{display:block}
 .fab{width:58px;height:58px;border-radius:50%;display:grid;place-content:center;color:#fff;background:radial-gradient(circle at 30% 25%,var(--sun2),var(--sun) 65%);box-shadow:0 10px 24px -6px rgba(240,78,43,.6),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
 .fab:active{transform:scale(.92)}
 .fab .lbl-d{display:none}
@@ -227,6 +232,9 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
   .app{max-width:1140px;display:grid;grid-template-columns:1fr 1.05fr;gap:40px;padding-top:44px}
   body .view{display:block!important}
   .tab{display:none}
+  .ibtn{width:auto;padding:0 18px;display:flex;align-items:center;gap:7px;border-radius:999px;font-weight:620;font-size:14px}
+  .ibtn .lbl-d{display:inline}
+  .ibtn .nb{position:static}
   .nav{padding:6px}
   .fab{width:auto;height:54px;border-radius:999px;padding:0 24px 0 18px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
   .fab .lbl-d{display:inline}
@@ -260,6 +268,25 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .cbs{background:linear-gradient(135deg,rgba(201,154,91,.14),transparent 70%),var(--card)}
 .o-due{background:var(--sun);color:#fff}
 .o-soon{background:var(--sand-soft);color:var(--sand)}
+.when-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.when-row .when{margin:0}
+.e-all{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--ink2);margin:4px 2px 0;line-height:1.3}
+.e-all input{width:18px;height:18px;accent-color:var(--sun);flex:none}
+#editbox .inp{font-size:16px;padding:12px 14px;background:var(--solid)}
+/* retours */
+.rv-sub{color:var(--ink3);font-size:14.5px;line-height:1.4;margin:-6px 2px 14px}
+.rv-kinds{display:flex;gap:8px;margin:10px 0 0}
+.rv-kinds .pal{margin-left:0}
+.rv-add{height:46px;border-radius:15px;background:var(--ink);color:var(--solid);font-weight:650;width:100%;margin-top:10px}
+.rv{display:flex;gap:10px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.rv:last-child{border-bottom:0}
+.rv .k{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--fill);color:var(--ink2);margin-top:1px}
+.rv .k.bug{background:var(--sun-soft);color:var(--sun-ink)}
+.rv .tx{flex:1;font-size:14.5px;line-height:1.4}
+.rv .tx small{display:block;color:var(--ink3);font-size:12px;margin-top:3px}
+.rv.sent .tx{color:var(--ink3)}
+.rv .rm{flex:none;color:var(--ink3);padding:2px 4px;font-size:18px;line-height:1}
+.rv-empty{color:var(--ink3);text-align:center;padding:18px 0;font-size:14px}
 /* questions & notes */
 .qbox{margin-top:10px;padding:16px;border-radius:18px;background:linear-gradient(135deg,var(--sun-soft),transparent 75%),var(--fill)}
 .qh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -313,6 +340,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
   <button class="tab on" data-tab="journal"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Journal</button>
   <button class="fab" id="fab" aria-label="Nouvel appel"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px;stroke-width:2.4"><path d="M12 5v14M5 12h14"/></svg><span class="lbl-d">Nouvel appel</span></button>
   <button class="tab" data-tab="stats"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+  <button class="ibtn" id="ideas" aria-label="Retours sur l’app"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span class="lbl-d">Retours</span><i class="nb" id="ideas-n"></i></button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
@@ -380,11 +408,12 @@ const I={
 const OUT={
  ring:{t:'Pas décroché',s:'Ça a sonné dans le vide',chip:'Pas décroché',cls:'o-ring',ico:I.phone},
  nr:{t:'Pas de réponse',s:'Messagerie, occupé',chip:'Pas de réponse',cls:'o-nr',ico:I.off},
- std:{t:'Standard',s:'Mail, rappel, numéro, transfert',chip:'Standard',cls:'o-mail',ico:I.desk},
+ std:{t:'Standard',s:'Mail, rappel, numéro, transfert, presta',chip:'Standard',cls:'o-mail',ico:I.desk},
  tr:{t:'Standard',s:'Transfert à la direction',chip:'Transféré',cls:'o-mail',ico:I.redo},
+ ext:{t:'Standard',s:'Prestataire externe pour les réseaux',chip:'Presta externe',cls:'o-mail',ico:I.desk},
  num:{t:'Standard',s:'M’a donné un numéro',chip:'N° donné',cls:'o-mail',ico:I.phone},
  mail:{t:'Standard',s:'Envoyer un mail',chip:'Mail demandé',cls:'o-mail',ico:I.mail},
- later:{t:'Standard',s:'Rappeler un autre jour',chip:'À rappeler',cls:'o-later',ico:I.later},
+ later:{t:'Standard',s:'Rappeler plus tard',chip:'À rappeler',cls:'o-later',ico:I.later},
  reached:{t:'Bonne personne',s:'RDV, infos ou pas intéressée',chip:'Bonne personne',cls:'o-reached',ico:I.target},
  no:{t:'Pas intéressé',s:'Refus, pas de besoin',chip:'Pas intéressé',cls:'o-no',ico:I.x},
 };
@@ -428,7 +457,7 @@ function buckets(p,a,b){const out=[];
 
 function metrics(a,b){
  const P=calls.filter(c=>c.t>=a&&c.t<b);
- const m={n:P.length,reached:0,askMail:0,num:0,std:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,tr:0,todo:0,P};
+ const m={n:P.length,reached:0,askMail:0,num:0,std:0,no:0,ring:0,dec:0,rdv:0,nr:0,mail:0,later:0,tr:0,ext:0,todo:0,P};
  P.forEach(c=>{if(c.outcome)m[c.outcome]++;else m.todo++;if(isR(c.outcome))m.dec++;if(c.ask==='mail'&&c.outcome==='reached')m.askMail++;if(c.rdv)m.rdv++});
  const by={};[...calls].sort((x,y)=>x.t-y.t).forEach(c=>{(by[norm(c.name)]=by[norm(c.name)]||[]).push(c)});
  const toReach=[],toRdv=[];
@@ -445,23 +474,47 @@ function metrics(a,b){
 /* ---------- rappels ---------- */
 const tomorrow=()=>{const d=sod(Date.now());d.setDate(d.getDate()+1);return +d};
 const shortDay=t=>{const d=sod(t),diff=Math.round((d-sod(Date.now()))/DAY);return diff===0?'Aujourd’hui':diff===1?'Demain':diff<0?'En retard':cap(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))};
-function rappels(){const last={};calls.forEach(c=>{const k=norm(c.name);if(!last[k]||c.t>last[k].t)last[k]=c});return Object.values(last).filter(c=>(c.outcome==='later'&&c.cb)||c.outcome==='num').sort((a,b)=>due(a)-due(b))}
+function rappels(){const last={};calls.forEach(c=>{const k=norm(c.name);if(!last[k]||c.t>last[k].t)last[k]=c});return Object.values(last).filter(c=>(cbOn(c)&&c.cb)||c.outcome==='num').sort((a,b)=>due(a)-due(b))}
 const due=c=>c.cb||+sod(Date.now());
-const cbRow=(cb,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="cbrow"><b>Rappeler quand ?</b><small>Tu le retrouves en haut du journal le jour J</small>
- <div class="cb-opts"><button class="pal" data-cb="t">Demain</button><button class="pal" data-cb="d">Choisir un jour</button><input type="date" id="cbdate" class="inp hidden"></div>
- <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} Ajouter une alerte à mon calendrier</button></div>`;
+const hasT=t=>{const d=new Date(t);return !!(d.getHours()||d.getMinutes())};
+const cbOn=o=>o.outcome==='later'||(o.outcome==='reached'&&o.ask==='cb');
+const nextHour=()=>{const d=new Date();d.setMinutes(0,0,0);d.setHours(d.getHours()+1);return +d};
+const cbLabel=t=>{const d=Math.round((sod(t)-sod(Date.now()))/DAY);return hasT(t)?(d===0?'Auj. '+hm(t):shortDay(t)+' · '+hm(t)):shortDay(t)};
+let cbRepaint=null;
+const cbRow=(cb,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="cbrow"><b>Rappeler quand ?</b><small>Le jour, puis le créneau. Tu le retrouves en haut du journal.</small>
+ <div class="cb-opts"><button class="pal" data-cb="0">Plus tard aujourd’hui</button><button class="pal" data-cb="1">Demain</button><button class="pal" data-cb="d">Autre jour</button><input type="date" id="cbdate" class="inp hidden"></div>
+ <small style="display:block;margin-top:14px">Créneau</small><div class="cb-opts" id="cbslots"></div>
+ <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><small>ou à</small><input type="time" id="cbtime" class="inp" step="900" style="width:120px;height:40px"></div>
+ <button class="cb-cal" id="cbcal">${I.cal.replace('class="i"','class="i" style="width:16px;height:16px"')} <span id="cbcal-t">Mettre dans mon agenda</span></button></div>`;
 function wireCb(o,onChange,nameFn){
- const R=$('#cbrow'),di=$('#cbdate');
+ const R=$('#cbrow'),di=$('#cbdate'),ti=$('#cbtime'),SL=$('#cbslots');
  const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const p2=n=>String(n).padStart(2,'0');
  di.min=ymd(Date.now());
- const paint=()=>{const isT=o.cb===tomorrow();R.querySelector('[data-cb="t"]').classList.toggle('on',isT);R.querySelector('[data-cb="d"]').classList.toggle('on',!!o.cb&&!isT);di.classList.toggle('hidden',!o.cb||isT);if(o.cb)di.value=ymd(o.cb);$('#cbcal').classList.toggle('hidden',!o.cb)};
- R.querySelector('[data-cb="t"]').onclick=()=>{o.cb=tomorrow();paint();onChange()};
- R.querySelector('[data-cb="d"]').onclick=()=>{if(!o.cb||o.cb===tomorrow()){o.cb=tomorrow()+DAY}paint();di.classList.remove('hidden');try{di.showPicker()}catch(e){di.focus()}onChange()};
- di.onchange=()=>{if(!di.value)return;const[y,m,d]=di.value.split('-').map(Number);o.cb=+new Date(y,m-1,d);paint();onChange()};
- $('#cbcal').onclick=()=>calendar({id:o.id||('n'+Date.now()),name:nameFn(),cb:o.cb});
+ const setDay=day=>{const old=o.cb?new Date(o.cb):null,d=new Date(day);if(old&&hasT(o.cb))d.setHours(old.getHours(),old.getMinutes());if(+sod(day)===+sod(Date.now())&&(!old||!hasT(o.cb)||+d<Date.now()))o.cb=nextHour();else o.cb=+d};
+ const setTime=(h,m)=>{const d=new Date(o.cb?+sod(o.cb):+sod(Date.now()));d.setHours(h,m,0,0);o.cb=+d};
+ const slots=()=>{const today=o.cb&&+sod(o.cb)===+sod(Date.now());if(today){const L=[],n=new Date();const h0=n.getHours()+1;for(let h=Math.max(h0,9);h<=19&&L.length<5;h++)L.push(h);if(!L.length)L.push(h0%24);return L}return[9,11,14,16,18]};
+ const paint=()=>{const dd=o.cb?Math.round((sod(o.cb)-sod(Date.now()))/DAY):null;
+  R.querySelector('[data-cb="0"]').classList.toggle('on',dd===0);R.querySelector('[data-cb="1"]').classList.toggle('on',dd===1);R.querySelector('[data-cb="d"]').classList.toggle('on',dd!==null&&dd>1);
+  di.classList.toggle('hidden',!(dd!==null&&dd>1));if(o.cb)di.value=ymd(o.cb);
+  const t=o.cb&&hasT(o.cb)?new Date(o.cb):null;ti.value=t?p2(t.getHours())+':'+p2(t.getMinutes()):'';
+  SL.innerHTML=slots().map(h=>`<button class="pal ${t&&t.getHours()===h&&!t.getMinutes()?'on':''}" data-h="${h}">${h} h</button>`).join('');
+  SL.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(t&&t.getHours()===h&&!t.getMinutes())setTime(0,0);else setTime(h,0);paint();onChange()});
+  $('#cbcal').classList.toggle('hidden',!o.cb);$('#cbcal-t').textContent=o.cb?'Mettre dans mon agenda · '+cbLabel(o.cb).replace('Auj.','aujourd’hui'):'Mettre dans mon agenda';
+  R.classList.toggle('hidden',!cbOn(o))};
+ cbRepaint=paint;
+ R.querySelector('[data-cb="0"]').onclick=()=>{setDay(Date.now());paint();onChange()};
+ R.querySelector('[data-cb="1"]').onclick=()=>{setDay(tomorrow());paint();onChange()};
+ R.querySelector('[data-cb="d"]').onclick=()=>{const dd=o.cb?Math.round((sod(o.cb)-sod(Date.now()))/DAY):0;if(dd<2)setDay(tomorrow()+DAY);paint();di.classList.remove('hidden');try{di.showPicker()}catch(e){di.focus()}onChange()};
+ di.onchange=()=>{if(!di.value)return;const[y,m,d]=di.value.split('-').map(Number);setDay(+new Date(y,m-1,d));paint();onChange()};
+ ti.onchange=()=>{if(!ti.value){setTime(0,0)}else{const[h,m]=ti.value.split(':').map(Number);if(!o.cb)o.cb=+sod(Date.now());setTime(h,m)}paint();onChange()};
+ $('#cbcal').onclick=()=>calendar({id:o.id||('n'+Date.now()),name:nameFn(),cb:o.cb,phone:o.phone,contact:o.contact});
  paint()}
 function calendar(c){const d=new Date(c.cb),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
- const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Decroche//FR','BEGIN:VEVENT','UID:'+c.id+'@decroche','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T093000','DTEND:'+day+'T094500','SUMMARY:Rappeler '+(c.name||'un client').replace(/[,;]/g,' '),'DESCRIPTION:Rappel Décroché','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Rappeler '+(c.name||'').replace(/[,;]/g,' '),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const T=hasT(c.cb)?p(d.getHours())+p(d.getMinutes())+'00':'093000',e=new Date(hasT(c.cb)?+d+15*60e3:+d+(9*60+45)*60e3),TE=p(e.getHours())+p(e.getMinutes())+'00';
+ const cl=x=>String(x||'').replace(/[\\,;]/g,' ').replace(/\n/g,' ');
+ const desc=['Rappel Décroché',c.contact?'Demander : '+cl(c.contact):'',c.phone?'Tél : '+cl(c.phone):'','https://deepboy23.github.io/decroche/'].filter(Boolean).join('\\n');
+ const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Decroche//FR','BEGIN:VEVENT','UID:'+c.id+'-'+c.cb+'@decroche','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T'+T,'DTEND:'+day+'T'+TE,'SUMMARY:📞 Rappeler '+cl(c.name||'un client'),'DESCRIPTION:'+desc,'BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:Rappeler '+cl(c.name),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
  const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);a.download='rappel.ics';document.body.appendChild(a);a.click();a.remove()}
 
 /* ---------- bandeau Safari ---------- */
@@ -472,7 +525,7 @@ function nudge(){if(nudgeOff||!(inBrowserOnPhone()||location.hash.includes('safa
 /* ---------- journal ---------- */
 function row(c,todo){
  const o=OUT[c.outcome];
- const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':c.outcome==='mail'&&c.mto?`<span class="chip o-mail">Mail · ${MTO[c.mto]}</span>`:o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
+ const chip=c.rdv?'<span class="chip o-rdv">★ RDV</span>':c.ask==='mail'&&c.outcome==='reached'?'<span class="chip o-reached">Décideur · mail</span>':c.ask==='cb'&&c.outcome==='reached'?`<span class="chip o-later">À rappeler${c.cb?' · '+cbLabel(c.cb):''}</span>`:c.outcome==='mail'&&c.mto?`<span class="chip o-mail">Mail · ${MTO[c.mto]}</span>`:c.outcome==='ext'&&c.ask==='ok'?'<span class="chip o-reached">Presta ext. · intéressé</span>':o?`<span class="chip ${o.cls}">${o.chip}</span>`:'<span class="chip o-todo">À qualifier</span>';
  return`<button class="row" data-id="${c.id}"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${todo?dayLabel(c.t).toLowerCase().replace('aujourd’hui','auj.')+' ':''}${hm(c.t)} · ${ord(nth(c))}</div></span>${chip}</button>`}
 
 function renderJournal(){
@@ -495,7 +548,7 @@ function renderJournal(){
    <button class="goal-btn" id="goal">Objectif : ${goal} / jour</button>
   </div></div>`;
  const RP=rappels().filter(c=>due(c)<sod(Date.now()).getTime()+8*DAY),dueN=RP.filter(c=>due(c)<tomorrow()).length;
- if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${c.outcome==='num'?'n° donné '+esc(c.phone||''):'appelé '+dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${due(c)<tomorrow()?'o-due':'o-soon'}">${c.outcome==='num'?'Nouveau n°':shortDay(c.cb)}</span></button>`).join('')}</div>`}
+ if(RP.length){h+=`<div class="sec"><h3>À rappeler</h3><span class="aside">${dueN?dueN+' aujourd’hui':'cette semaine'}</span></div><div class="card cbs list">${RP.slice(0,8).map(c=>`<button class="row cbr" data-id="${c.id}"><span class="av">${esc(initials(c.name))}</span><span class="rt"><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${c.outcome==='num'?'n° donné '+esc(c.phone||''):(c.outcome==='reached'?'bonne personne · ':'')+'appelé '+dayLabel(c.t).toLowerCase()}</div></span><span class="chip ${due(c)<tomorrow()?'o-due':'o-soon'}">${c.outcome==='num'?'Nouveau n°':cbLabel(c.cb)}</span></button>`).join('')}</div>`}
  if(pending.length){h+=`<div class="sec"><h3>À qualifier</h3><span class="aside">Comment ça s’est passé ?</span></div>
   <div class="card pending list">${pending.slice(0,6).map(c=>row(c,true)).join('')}</div>`}
  const L=calls.filter(c=>c.outcome).sort((x,y)=>y.t-x.t);
@@ -538,7 +591,7 @@ function renderStats(){
  <div class="bl">${B.map(x=>`<span>${x.l}</span>`).join('')}</div>
  <div class="legend"><span><i style="background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)"></i>Appels</span><span><i style="background:var(--ink)"></i>Bonne personne</span><span><i style="background:var(--sun);border-radius:50%"></i>RDV</span></div></div>`}
  h+=`<div class="sec"><h3>Issue des appels</h3><span class="aside">${m.todo?m.todo+' à qualifier':''}</span></div>
- <div class="card funnel">${[['ring','nr'],['nr','nr'],['tr','mail'],['mail','mail'],['later','sand'],['num','mail'],['std','mail'],['reached','ink'],['no','nr']].filter(([k])=>k!=='std'||m.std).map(([k,cl])=>`<div class="f"><div class="f-top"><span>${k==='tr'?'Standard → transfert direction':k==='mail'?'Standard → mail':k==='later'?'Standard → rappeler':k==='num'?'Standard → n° donné':k==='std'?'Standard (sans précision)':OUT[k].t}</span><b>${m[k]}<em>${pc(m[k],q)}</em></b></div><div class="track"><i class="${cl}" style="width:${q?m[k]/q*100:0}%"></i></div></div>`).join('')}</div>`;
+ <div class="card funnel">${[['ring','nr'],['nr','nr'],['tr','mail'],['ext','nr'],['mail','mail'],['later','sand'],['num','mail'],['std','mail'],['reached','ink'],['no','nr']].filter(([k])=>k!=='std'||m.std).map(([k,cl])=>`<div class="f"><div class="f-top"><span>${k==='tr'?'Standard → transfert direction':k==='ext'?'Standard → presta externe':k==='mail'?'Standard → mail':k==='later'?'Standard → rappeler':k==='num'?'Standard → n° donné':k==='std'?'Standard (sans précision)':OUT[k].t}</span><b>${m[k]}<em>${pc(m[k],q)}</em></b></div><div class="track"><i class="${cl}" style="width:${q?m[k]/q*100:0}%"></i></div></div>`).join('')}</div>`;
  if(D.length)h+=`<div class="sec"><h3>Par domaine</h3></div><div class="card" style="padding:8px 18px">${D.map(([k,v])=>`<div class="dom"><div class="dn"><p>${esc(DOMAINS[k]?DOMAINS[k].label:'Autre')}</p><div class="track" style="height:6px"><i class="ink" style="width:${v.n/dmax*100}%;opacity:.75"></i></div></div><div class="dv"><b>${v.n}</b>${v.v?`<span class="r">${v.v} RDV</span>`:`${v.r} déc.`}</div></div>`).join('')}</div>`;
  $('#v-stats').innerHTML=h;
 }
@@ -549,10 +602,11 @@ function render(){renderJournal();renderStats();document.body.className='tab-'+s
 function openSheet(html){guard=null;qRefresh=null;const s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html;s.scrollTop=0;$('#scrim').classList.add('on');requestAnimationFrame(()=>s.classList.add('on'))}
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
 $('#scrim').onclick=()=>tryClose();
-const isStd=x=>['std','mail','later','num','tr'].includes(x);
+const isStd=x=>['std','mail','later','num','tr','ext'].includes(x);
 const tiles=sel=>['ring','nr','std','reached'].map(k=>[k,OUT[k]]).map(([k,o])=>`<button class="tile ${sel===k||(k==='std'&&isStd(sel))||(k==='reached'&&isR(sel))?'on':''}" data-out="${k}"><span class="ti ${o.cls}">${o.ico}</span><span><b>${o.t}</b><small>${o.s}</small></span></button>`).join('');
-const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle a répondu ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button><button class="pal" data-ask="no">Pas intéressée</button></div></div>`;
-const stdRow=()=>`<div class="rdv-row cb-row hidden" id="stdrow"><b>Qu’a dit le standard ?</b><div class="cb-opts"><button class="pal" data-std="mail">Envoyer un mail</button><button class="pal" data-std="later">Rappeler un autre jour</button><button class="pal" data-std="num">M’a donné un numéro</button><button class="pal" data-std="tr">Va me transférer à la direction</button></div>
+const rdvRow=(on,show)=>`<div class="rdv-row cb-row ${show?'':'hidden'}" id="rdvrow"><b>Qu’est-ce qu’elle a répondu ?</b><small>Tu peux le changer plus tard aussi</small><div class="cb-opts"><button class="pal" data-ask="rdv">★ RDV décroché</button><button class="pal" data-ask="mail">Infos par mail</button><button class="pal" data-ask="cb">Rappeler plus tard</button><button class="pal" data-ask="no">Pas intéressée</button></div></div>`;
+const stdRow=()=>`<div class="rdv-row cb-row hidden" id="stdrow"><b>Qu’a dit le standard ?</b><div class="cb-opts"><button class="pal" data-std="mail">Envoyer un mail</button><button class="pal" data-std="later">Rappeler plus tard</button><button class="pal" data-std="num">M’a donné un numéro</button><button class="pal" data-std="tr">Va me transférer à la direction</button><button class="pal" data-std="ext">Un prestataire externe s’occupe des réseaux</button></div>
+ <div id="extbox" class="hidden" style="margin-top:12px;padding-left:12px;border-left:2px solid var(--line)"><small>Et ensuite ?</small><div class="cb-opts"><button class="pal" id="f-extok">Mais quand même intéressé</button></div></div>
  <div id="numbox" class="hidden" style="display:grid;gap:8px;margin-top:12px"><input type="tel" id="f-phone" class="inp" inputmode="tel" autocomplete="off" placeholder="Numéro à contacter"><input id="f-contact" class="inp" autocomplete="off" autocapitalize="words" placeholder="Nom de la personne (optionnel)"></div>
  <div id="mailbox" class="hidden" style="margin-top:14px"><small>À qui ?</small><div class="cb-opts"><button class="pal" data-mto="direct">La bonne personne</button><button class="pal" data-mto="hq">Le siège</button><button class="pal" data-mto="site">Contact du site</button><button class="pal" data-mto="fwd">Transfert à la direction</button></div>
  <div style="display:grid;gap:8px;margin-top:10px"><input id="f-mname" class="inp hidden" autocomplete="off" autocapitalize="words" placeholder="Nom ou poste (ex. Directeur)"><input type="email" id="f-email" class="inp" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="Adresse mail"></div></div></div>`;
@@ -575,6 +629,35 @@ const qRow=()=>`<div class="qbox hidden" id="qbox"></div>`;
 const NPH={obs:'L’info clé en bref — ex. « Rénové en mars, aucune vidéo sur leur Insta »',recap:'Ce qui s’est dit — ex. « Le standard m’a dit de rappeler M. Laurent jeudi matin »',amel:'Ce que tu ferais mieux la prochaine fois — ex. « Dire plus vite pourquoi j’appelle »'};
 const notesRow=()=>`<div class="lbl">Notes <span class="opt">· datées avec l’appel</span></div><div class="nseg"><button data-n="obs" class="on">Observation</button><button data-n="recap">Récap</button><button data-n="amel">Amélioration</button></div><textarea id="f-note" class="inp ta" rows="3"></textarea><div id="warnbox"></div>`;
 let qRefresh=null,guard=null;
+const toLocalDT=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const editBox=c=>`<div class="rdv-row cb-row hidden" id="editbox"><b>Modifier la fiche</b><small>Nom, domaine, contact, date et heure de l’appel</small>
+ <div style="display:grid;gap:8px;margin-top:12px">
+ <input id="e-name" class="inp" autocapitalize="words" autocomplete="off" placeholder="Nom de l’entreprise" value="${esc(c.name)}">
+ <select id="e-dom" class="inp sel"><option value="">Domaine non précisé</option>${Object.entries(DOMAINS).map(([k,v])=>`<option value="${k}" ${k===c.domain?'selected':''}>${v.label}</option>`).join('')}</select>
+ <div id="e-subw" style="display:grid;gap:8px"></div>
+ <input id="e-contact" class="inp" autocapitalize="words" autocomplete="off" placeholder="Contact (nom, poste)" value="${esc(c.contact||'')}">
+ <input id="e-phone" type="tel" inputmode="tel" class="inp" autocomplete="off" placeholder="Téléphone" value="${esc(c.phone||'')}">
+ <input id="e-email" type="email" inputmode="email" autocapitalize="off" class="inp" autocomplete="off" placeholder="Adresse mail" value="${esc(c.email||'')}">
+ <input id="e-t" type="datetime-local" class="inp" value="${toLocalDT(c.t)}">
+ <label class="e-all"><input type="checkbox" id="e-all" checked>Changer nom et domaine sur tous les appels de ce client</label></div>
+ <button class="rv-add" id="e-save">Enregistrer les modifications</button></div>`;
+function wireEdit(c){const st={domain:c.domain||'',sub:c.sub||'',stars:c.stars||0};
+ const subw=()=>{const w=$('#e-subw'),d=st.domain,subs=d&&DOMAINS[d]?DOMAINS[d].subs:[],known=subs.includes(st.sub);
+  w.innerHTML=(d?(subs.length?`<select id="e-sub" class="inp sel"><option value="">Préciser (optionnel)</option>${subs.map(x=>`<option ${x===st.sub?'selected':''}>${esc(x)}</option>`).join('')}<option value="__o" ${st.sub&&!known?'selected':''}>Autre — je précise</option></select>`:'')+`<input id="e-subt" class="inp ${subs.length&&(known||!st.sub)?'hidden':''}" placeholder="Préciser…" value="${!known?esc(st.sub):''}">`:'')
+   +(d==='hotel'?`<div class="stars" id="e-stars"><span>Étoiles</span>${[1,2,3,4,5].map(n=>`<button class="star" data-s="${n}" aria-label="${n} étoile${n>1?'s':''}">★</button>`).join('')}<button class="pal" data-s="6">Palace</button></div>`:'');
+  const ss=$('#e-sub'),tx=$('#e-subt');
+  if(ss)ss.onchange=()=>{if(ss.value==='__o'){tx.classList.remove('hidden');tx.focus();st.sub=tx.value}else{tx.classList.add('hidden');st.sub=ss.value}};
+  if(tx)tx.oninput=()=>st.sub=tx.value.trim();
+  const paint=()=>w.querySelectorAll('#e-stars [data-s]').forEach(b=>{const n=+b.dataset.s;b.classList.toggle('on',n===6?st.stars===6:st.stars>=n)});
+  w.querySelectorAll('#e-stars [data-s]').forEach(b=>b.onclick=()=>{const n=+b.dataset.s;st.stars=st.stars===n?0:n;paint()});paint()};
+ $('#e-dom').onchange=e=>{st.domain=e.target.value;st.sub='';subw()};subw();
+ $('#edit').onclick=()=>{const b=$('#editbox');b.classList.toggle('hidden');$('#edit').classList.toggle('on',!b.classList.contains('hidden'));if(!b.classList.contains('hidden'))b.scrollIntoView({block:'nearest',behavior:'smooth'})};
+ $('#e-save').onclick=()=>{const nm=$('#e-name'),name=nm.value.trim();if(!name){nm.classList.remove('shake');void nm.offsetWidth;nm.classList.add('shake');nm.focus();return}
+  const old=norm(c.name),L=$('#e-all').checked?calls.filter(x=>norm(x.name)===old):[c];
+  L.forEach(x=>{x.name=name;x.domain=st.domain;x.sub=st.sub;x.stars=st.domain==='hotel'?st.stars:0;touch(x)});
+  c.contact=$('#e-contact').value.trim();c.phone=$('#e-phone').value.trim();c.email=$('#e-email').value.trim();touch(c);
+  const t=new Date($('#e-t').value).getTime();if(t&&!isNaN(t))c.t=t;
+  save();render();openCall(c.id);toast('<span class="s">✓</span> Fiche modifiée'+(L.length>1?` · ${L.length} appels`:''))}}
 function wireQ(o,onChange){
  const box=$('#qbox');let fam=null;
  const prog=()=>{const K=qKeys(o),n=K.filter(k=>qDone(o,k)).length;
@@ -617,13 +700,14 @@ function wireOutcome(o,onChange,nameFn){
   $('#stdrow').classList.toggle('hidden',!isStd(o.outcome));
   S.querySelectorAll('[data-std]').forEach(b=>b.classList.toggle('on',b.dataset.std===o.outcome));
   $('#numbox').classList.toggle('hidden',o.outcome!=='num');
+  $('#extbox').classList.toggle('hidden',o.outcome!=='ext');$('#f-extok').classList.toggle('on',o.outcome==='ext'&&o.ask==='ok');
   $('#mailbox').classList.toggle('hidden',o.outcome!=='mail');
   S.querySelectorAll('[data-mto]').forEach(b=>b.classList.toggle('on',b.dataset.mto===o.mto));
   $('#f-mname').classList.toggle('hidden',o.mto!=='direct');
   $('#f-email').placeholder=o.mto==='fwd'?'Adresse donnée par le standard (optionnel)':o.mto==='hq'?'Adresse mail du siège':o.mto==='site'?'Adresse mail du site (optionnel)':'Adresse mail';
   $('#rdvrow').classList.toggle('hidden',!isR(o.outcome));
-  $('#cbrow').classList.toggle('hidden',o.outcome!=='later');paintAsk(o);qRefresh&&qRefresh()};
- const set=k=>{o.outcome=k;if(k!=='reached'){o.rdv=false;o.ask=null}if(k==='later'&&!o.cb)o.cb=tomorrow();if(k!=='later')o.cb=null;wireCb(o,onChange,nameFn);paint();onChange()};
+  $('#cbrow').classList.toggle('hidden',!cbOn(o));paintAsk(o);qRefresh&&qRefresh()};
+ const set=k=>{o.outcome=k;if(k!=='reached'){o.rdv=false;o.ask=null}if(k==='later'&&!o.cb)o.cb=tomorrow();if(!cbOn(o))o.cb=null;wireCb(o,onChange,nameFn);paint();onChange()};
  S.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const k=t.dataset.out;
   if(k==='std')set(isStd(o.outcome)?(o.allowNull?null:o.outcome):'std');else if(k==='reached')set(isR(o.outcome)?(o.allowNull?null:o.outcome):'reached');else set(o.outcome===k&&o.allowNull?null:k)});
  S.querySelectorAll('[data-std]').forEach(b=>b.onclick=()=>{set(o.outcome===b.dataset.std?'std':b.dataset.std);if(o.outcome==='num')setTimeout(()=>$('#f-phone').focus(),50)});
@@ -632,10 +716,11 @@ function wireOutcome(o,onChange,nameFn){
  const mn=$('#f-mname'),em=$('#f-email');mn.value=o.contact||'';em.value=o.email||'';
  mn.oninput=()=>{o.contact=mn.value.trim();ct.value=o.contact||'';qRefresh&&qRefresh();onChange()};em.oninput=()=>{o.email=em.value.trim();onChange()};
  S.querySelectorAll('[data-mto]').forEach(b=>b.onclick=()=>{o.mto=o.mto===b.dataset.mto?null:b.dataset.mto;paint();onChange();if(o.mto==='direct')setTimeout(()=>mn.focus(),50)});
+ $('#f-extok').onclick=()=>{o.ask=o.ask==='ok'?null:'ok';paint();onChange()};
  wireQ(o,onChange);wireAsk(o,onChange);wireCb(o,onChange,nameFn);paint()}
 const telLink=c=>c.phone?`<a class="cb-cal" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${I.phone.replace('class="i"','class="i" style="width:16px;height:16px"')} Appeler le ${esc(c.phone)}${c.contact?' · '+esc(c.contact):''}</a>`:'';
 const paintAsk=o=>document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.classList.toggle('on',b.dataset.ask==='no'?o.outcome==='no':o.ask===b.dataset.ask));
-function wireAsk(o,onChange){document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.onclick=()=>{if(b.dataset.ask==='no'){o.outcome=o.outcome==='no'?'reached':'no';o.ask=null;o.rdv=false}else{o.outcome='reached';o.ask=o.ask===b.dataset.ask?null:b.dataset.ask;o.rdv=o.ask==='rdv'}paintAsk(o);onChange()});if(o.rdv&&!o.ask)o.ask='rdv';paintAsk(o)}
+function wireAsk(o,onChange){document.querySelectorAll('#rdvrow [data-ask]').forEach(b=>b.onclick=()=>{if(b.dataset.ask==='no'){o.outcome=o.outcome==='no'?'reached':'no';o.ask=null;o.rdv=false}else{o.outcome='reached';o.ask=o.ask===b.dataset.ask?null:b.dataset.ask;o.rdv=o.ask==='rdv'}if(o.ask==='cb'&&o.outcome==='reached'){if(!o.cb)o.cb=nextHour()}else if(o.outcome!=='later')o.cb=null;paintAsk(o);cbRepaint&&cbRepaint();onChange()});if(o.rdv&&!o.ask)o.ask='rdv';paintAsk(o)}
 
 function clients(){const m=new Map();[...calls].sort((a,b)=>b.t-a.t).forEach(c=>{const k=norm(c.name);if(!m.has(k))m.set(k,c)});return m}
 
@@ -692,7 +777,7 @@ function openAdd(pre={}){
   if(needsObs(f)&&!f._warned){f._warned=true;return warn(N,'Enregistrer quand même',()=>doSave(name))}
   doSave(name)};
  const doSave=name=>{
-  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'?f.ask||null:null,cb:f.outcome==='later'?f.cb:null,phone:f.outcome==='num'?f.phone||'':'',contact:isStd(f.outcome)?f.contact||'':'',email:f.outcome==='mail'?f.email||'':'',mto:f.outcome==='mail'?f.mto||null:null,obs:(f.obs||'').trim(),recap:(f.recap||'').trim(),amel:(f.amel||'').trim(),qa:cleanQa(f),u:Date.now(),dirty:1});
+  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),name,domain:f.domain,sub:f.sub,stars:f.domain==='hotel'?f.stars:0,outcome:f.outcome,rdv:f.outcome==='reached'&&f.rdv,ask:f.outcome==='reached'||f.outcome==='ext'?f.ask||null:null,cb:cbOn(f)?f.cb:null,phone:f.outcome==='num'?f.phone||'':'',contact:isStd(f.outcome)?f.contact||'':'',email:f.outcome==='mail'?f.email||'':'',mto:f.outcome==='mail'?f.mto||null:null,obs:(f.obs||'').trim(),recap:(f.recap||'').trim(),amel:(f.amel||'').trim(),qa:cleanQa(f),u:Date.now(),dirty:1});
   save();closeSheet();state.tab='journal';render();
   const[a,b]=range('day',0);const n=calls.filter(c=>c.t>=a&&c.t<b).length;
   toast(f.rdv?'<span class="s">★</span> RDV décroché, bravo !':`Appel enregistré · <span class="s">${n}/${goal}</span>`);
@@ -706,12 +791,13 @@ function openCall(id){
  const c=calls.find(x=>x.id===id);if(!c)return;
  const HI=calls.filter(x=>x.id!==c.id&&norm(x.name)===norm(c.name)).sort((a,b)=>b.t-a.t);
  openSheet(`<div class="sh-head"><div class="q-head"><span class="av ${c.rdv?'win':''}">${esc(initials(c.name))}</span><div><div class="nm">${esc(c.name)}</div><div class="meta">${esc(domLabel(c))} · ${ord(nth(c))}</div>${telLink(c)}${c.outcome==='mail'?mailLink(c):''}</div></div><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
- <span class="when">📅 ${fullDate(c.t)} · ${hm(c.t)}</span>
+ <div class="when-row"><span class="when">📅 ${fullDate(c.t)} · ${hm(c.t)}</span><button class="pal" id="edit">✎ Modifier</button></div>
+ ${editBox(c)}
  <div class="lbl">Comment ça s’est passé ?</div>
  <div class="tiles">${tiles(c.outcome)}</div>
  ${stdRow()}
  ${rdvRow(c.rdv,isR(c.outcome))}
- ${cbRow(c.cb,c.outcome==='later')}
+ ${cbRow(c.cb,cbOn(c))}
  ${qRow()}
  ${notesRow()}
  <button class="cta" data-close>Terminé</button>
@@ -720,7 +806,7 @@ function openCall(id){
  <button class="del" id="del">Supprimer cet appel</button>`);
  const S=$('#sheet');
  let wasRdv=c.rdv;wireOutcome(c,()=>{touch(c);save();render();if(c.rdv&&!wasRdv){toast('<span class="s">★</span> RDV décroché, bravo !');navigator.vibrate&&navigator.vibrate([10,40,10])}wasRdv=c.rdv},()=>c.name);
- const N=wireNotes(c,()=>{touch(c);save()});
+ const N=wireNotes(c,()=>{touch(c);save()});wireEdit(c);
  const leave=fn=>()=>{if(guard&&guard(fn)===false)return;fn()};
  guard=next=>{if(!needsObs(c))return;warn(N,'Quitter quand même',next);return false};
  S.querySelectorAll('[data-h]').forEach(b=>b.onclick=leave(()=>openCall(b.dataset.h)));
@@ -730,6 +816,40 @@ function openCall(id){
  $('#again').onclick=leave(()=>{closeSheet();setTimeout(()=>openAdd({name:c.name,domain:c.domain,sub:c.sub,stars:c.stars}),280)});
  $('#del').onclick=()=>{if(confirm('Supprimer cet appel ?')){c.del=true;touch(c);save();guard=null;closeSheet();render()}};
 }
+
+/* ---------- retours sur l'app ---------- */
+const RKEY='decroche.retours.v1';
+let RT=[];try{RT=JSON.parse(ls.get(RKEY))||[]}catch(e){RT=[]}
+const saveRT=()=>{if(!DEMO)ls.set(RKEY,JSON.stringify(RT));paintIdeas()};
+const RK={idee:'Idée',bug:'Bug',gene:'Gêne'};
+function paintIdeas(){const n=RT.filter(r=>!r.sent).length,b=$('#ideas-n');if(b){b.textContent=n;b.classList.toggle('on',n>0)}}
+const rtText=L=>'Retours sur l’app Décroché ('+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+') :\n\n'+L.map((r,i)=>`${i+1}. [${RK[r.k]}] ${r.txt}`).join('\n');
+function openIdeas(){let kind='idee';
+ const list=()=>{const P=[...RT].sort((a,b)=>(a.sent?1:0)-(b.sent?1:0)||b.t-a.t);
+  return P.length?P.map(r=>`<div class="rv ${r.sent?'sent':''}"><span class="k ${r.k}">${RK[r.k]}</span><div class="tx">${esc(r.txt)}<small>${dayLabel(r.t)} ${hm(r.t)}${r.sent?' · envoyé '+dayLabel(r.sent).toLowerCase():''}</small></div><button class="rm" data-rm="${r.id}" aria-label="Supprimer">×</button></div>`).join(''):'<div class="rv-empty">Rien pour l’instant. Dès qu’un truc te gêne pendant tes appels, note-le ici.</div>'};
+ const draw=()=>{const n=RT.filter(r=>!r.sent).length;$('#rv-list').innerHTML=list();
+  const b=$('#rv-send');b.disabled=!n;b.style.opacity=n?1:.45;b.textContent=n?`Envoyer à Claude (${n})`:RT.length?'Tout est envoyé ✓':'Rien à envoyer';
+  $('#rv-clear').style.display=RT.some(r=>r.sent)?'block':'none';
+  $('#rv-list').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{RT=RT.filter(r=>r.id!==x.dataset.rm);saveRT();draw()})};
+ openSheet(`<div class="sh-head"><h2>Retours sur l’app</h2><button class="icon-btn" data-close aria-label="Fermer">${I.x}</button></div>
+ <p class="rv-sub">Une idée, un bug, un truc qui te ralentit ? Note-le en 5 secondes. Tu me les envoies ensuite d’un coup.</p>
+ <textarea id="rv-txt" class="inp ta" rows="3" placeholder="Ex. « Le bouton Enregistrer est trop bas quand le clavier est ouvert »"></textarea>
+ <div class="rv-kinds">${Object.entries(RK).map(([k,l])=>`<button class="pal ${k===kind?'on':''}" data-k="${k}">${l}</button>`).join('')}</div>
+ <button class="rv-add" id="rv-add">Noter ce retour</button>
+ <div class="lbl">Mes retours</div><div class="card" style="padding:4px 14px" id="rv-list"></div>
+ <button class="cta" id="rv-send"></button>
+ <button class="del" id="rv-clear">Effacer les retours déjà envoyés</button>`);
+ const S=$('#sheet'),ta=$('#rv-txt');
+ S.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;S.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});
+ $('#rv-add').onclick=()=>{const v=ta.value.trim();if(!v){ta.classList.remove('shake');void ta.offsetWidth;ta.classList.add('shake');ta.focus();return}
+  RT.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Date.now(),k:kind,txt:v,sent:0});saveRT();ta.value='';kind='idee';S.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k==='idee'));draw();toast('<span class="s">✓</span> Retour noté')};
+ $('#rv-send').onclick=async()=>{const L=RT.filter(r=>!r.sent).sort((a,b)=>a.t-b.t);if(!L.length)return;const text=rtText(L);
+  const mark=m=>{const now=Date.now();L.forEach(r=>r.sent=now);saveRT();draw();toast(m)};
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});mark('<span class="s">✓</span> Envoyé')}catch(e){}return}
+  try{await navigator.clipboard.writeText(text);mark('<span class="s">✓</span> Copié · colle-le dans Claude')}catch(e){prompt('Copie ce texte et colle-le dans Claude :',text)}};
+ $('#rv-clear').onclick=()=>{RT=RT.filter(r=>!r.sent);saveRT();draw()};
+ S.querySelector('[data-close]').onclick=closeSheet;draw()}
+$('#ideas').onclick=()=>openIdeas();paintIdeas();
 
 let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 
@@ -827,7 +947,7 @@ function openAccount(){
   await sb.auth.signOut();all=[];calls=[];meta={};ls.set(KEY,'[]');saveMeta();user=null;closeSheet();render();showAuth()};
 }
 async function backup(){
- const data=JSON.stringify({app:'decroche',version:1,date:new Date().toISOString(),calls:all.filter(c=>!c.del).map(({dirty,...c})=>c)});
+ const data=JSON.stringify({app:'decroche',version:1,date:new Date().toISOString(),calls:all.filter(c=>!c.del).map(({dirty,...c})=>c),retours:RT});
  const name='decroche-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';
  const file=new File([data],name,{type:'application/json'});
  const done=()=>{meta.backup=Date.now();saveMeta();closeSheet();toast('<span class="s">✓</span> Sauvegarde prête')};
@@ -838,6 +958,7 @@ function restore(file){const r=new FileReader();
  r.onload=()=>{try{const d=JSON.parse(r.result);const L=Array.isArray(d)?d:d.calls;if(!Array.isArray(L))throw 0;
   const map=new Map(all.map(c=>[c.id,c]));let n=0;
   L.forEach(c=>{if(!c||!c.id||!c.name||!c.t)return;const l=map.get(c.id);if(l){if((c.u||0)>(l.u||0)){Object.assign(l,c,{dirty:1});n++}}else{all.push({...c,dirty:1});map.set(c.id,c);n++}});
+  if(Array.isArray(d.retours)){const ids=new Set(RT.map(r=>r.id));d.retours.forEach(r=>{if(r&&r.id&&r.txt&&!ids.has(r.id))RT.push(r)});saveRT()}
   save();render();closeSheet();toast(n?`<span class="s">✓</span> ${n} appel${n>1?'s':''} récupéré${n>1?'s':''}`:'Tout était déjà là ✓')}
   catch(e){toast('Ce fichier n’est pas une sauvegarde Décroché')}};
  r.readAsText(file)}
@@ -879,7 +1000,7 @@ initAuth();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 if(H.includes('data'))openAccount();
 if(H.includes('add'))openAdd({name:H.includes('fill')?'Hôtel Garance':'',noFocus:true});
-if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('tr')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="tr"]').click();S.scrollTop=560}else if(H.includes('fwd')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="mail"]').click();S.querySelector('[data-mto="fwd"]').click();const b=$('#f-email');b.value='contact@hotelgarance.fr';b.oninput();S.scrollTop=560}else if(H.includes('mailto')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="mail"]').click();S.querySelector('[data-mto="direct"]').click();const a=$('#f-mname');a.value='Directeur, M. Laurent';a.oninput();const b=$('#f-email');b.value='direction@hotelgarance.fr';b.oninput();S.scrollTop=500}else if(H.includes('num')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="num"]').click();const ph=$('#f-phone');ph.value='06 41 27 88 10';ph.oninput();const ct=$('#f-contact');ct.value='Claire, directrice marketing';ct.oninput();S.scrollTop=400}else if(H.includes('later')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':H.includes('refus')?'no':'rdv')+'"]').click();S.scrollTop=400}},50)}
+if(H.includes('fill')){setTimeout(()=>{const S=$('#sheet');if(!S.querySelector('.pick.on'))S.querySelector('.pick[data-d="hotel"]').click();setTimeout(()=>{const x=S.querySelector('#f-stars [data-s="4"]');x&&x.click()},10);if(0)S.querySelector('.pick[data-d="hotel"]').click();const ss=$('#f-sub');ss.value='Hôtel boutique';ss.onchange();if(H.includes('rappel')){S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="cb"]').click();const b=S.querySelector('#cbslots [data-h]:nth-child(2)')||S.querySelector('#cbslots [data-h]');b&&b.click();S.scrollTop=S.querySelector('#rdvrow').offsetTop-150}else if(H.includes('presta')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="ext"]').click();$('#f-extok').click();S.scrollTop=520}else if(H.includes('tr')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="tr"]').click();S.scrollTop=560}else if(H.includes('fwd')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="mail"]').click();S.querySelector('[data-mto="fwd"]').click();const b=$('#f-email');b.value='contact@hotelgarance.fr';b.oninput();S.scrollTop=560}else if(H.includes('mailto')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="mail"]').click();S.querySelector('[data-mto="direct"]').click();const a=$('#f-mname');a.value='Directeur, M. Laurent';a.oninput();const b=$('#f-email');b.value='direction@hotelgarance.fr';b.oninput();S.scrollTop=500}else if(H.includes('num')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="num"]').click();const ph=$('#f-phone');ph.value='06 41 27 88 10';ph.oninput();const ct=$('#f-contact');ct.value='Claire, directrice marketing';ct.oninput();S.scrollTop=400}else if(H.includes('later')){S.querySelector('.tile[data-out="std"]').click();S.querySelector('[data-std="later"]').click();S.querySelector('[data-cb="d"]').click();S.scrollTop=400}else{S.querySelector('.tile[data-out="reached"]').click();S.querySelector('[data-ask="'+(H.includes('mail')?'mail':H.includes('refus')?'no':'rdv')+'"]').click();S.scrollTop=400}},50)}
 if(H.includes('q')||H.includes('warn'))setTimeout(()=>{const S=$('#sheet'),v=(sel,x)=>{const e=S.querySelector(sel);if(e){e.value=x;e.oninput()}},k=sel=>{const e=S.querySelector(sel);e&&e.click()};
  if(H.includes('q')){k('[data-vid="past"]');if(H.includes('later'))v('[data-t="who"]','M. Laurent, direction');else{v('[data-t="need"]','Vidéo pour la réouverture du spa');v('[data-t="soc"]','Léa, chargée de com’');k('[data-sty="Reels"]');k('[data-sty="Coulisses"]')}
   k('[data-n="recap"]');v('#f-note',H.includes('later')?'Le standard m’a dit de rappeler M. Laurent jeudi matin, c’est lui qui gère la com’.':'Veut un devis pour 3 Reels par mois, rappeler après le 15.');
@@ -887,7 +1008,8 @@ if(H.includes('q')||H.includes('warn'))setTimeout(()=>{const S=$('#sheet'),v=(se
   if(H.includes('obs')){k('[data-n="obs"]');v('#f-note','Rénové en mars, aucune vidéo sur leur Insta.')}
   S.scrollTop=H.includes('bot')?9e3:H.includes('mid')?560:H.includes('later')?900:430}
  if(H.includes('warn')){k('#f-save');setTimeout(()=>S.scrollTop=9e3,60)}},150);
-if(H.includes('fiche')){const G={};calls.forEach(c=>{const n=norm(c.name);(G[n]=G[n]||[]).push(c)});const L=Object.values(G).filter(a=>a.length>=3&&a.filter(c=>c.obs||c.recap).length>=2).sort((a,b)=>Math.max(...b.map(c=>c.t))-Math.max(...a.map(c=>c.t)))[0];if(L){const c=L.sort((a,b)=>b.t-a.t)[0];if(!c.obs){c.obs='Ouverte, veut voir des exemples hôtellerie';c.recap=c.recap||'Rappeler après le 15 avec 3 références'}setTimeout(()=>{openCall(c.id);setTimeout(()=>{const S=$('#sheet');if(H.includes('bot')){const h=S.querySelector('.hist');h&&(S.scrollTop=h.offsetTop-260)}else S.scrollTop=H.includes('mid')?600:0;if(H.includes('leave')){$('#sheet').querySelector('.cta').click()}},60)},60)}}
+if(H.includes('fiche')){const G={};calls.forEach(c=>{const n=norm(c.name);(G[n]=G[n]||[]).push(c)});const L=Object.values(G).filter(a=>a.length>=3&&a.filter(c=>c.obs||c.recap).length>=2).sort((a,b)=>Math.max(...b.map(c=>c.t))-Math.max(...a.map(c=>c.t)))[0];if(L){const c=L.sort((a,b)=>b.t-a.t)[0];if(!c.obs){c.obs='Ouverte, veut voir des exemples hôtellerie';c.recap=c.recap||'Rappeler après le 15 avec 3 références'}setTimeout(()=>{openCall(c.id);setTimeout(()=>{const S=$('#sheet');if(H.includes('bot')){const h=S.querySelector('.hist');h&&(S.scrollTop=h.offsetTop-260)}else S.scrollTop=H.includes('mid')?600:0;if(H.includes('leave')){$('#sheet').querySelector('.cta').click()}if(H.includes('edit')){$('#edit').click();S.scrollTop=0}},60)},60)}}
+if(H.includes('retours')){RT=[{id:'r1',t:Date.now()-26*3600e3,k:'bug',txt:'Le clavier cache le bouton Enregistrer sur la fiche',sent:0},{id:'r2',t:Date.now()-2*3600e3,k:'idee',txt:'Pouvoir filtrer le journal par domaine (que les hôtels)',sent:0},{id:'r3',t:Date.now()-5*86400e3,k:'gene',txt:'Trop de clics pour noter un « Pas décroché »',sent:Date.now()-4*86400e3}];paintIdeas();if(!H.includes('nav'))setTimeout(()=>{openIdeas();if(H.includes('typed')){$('#rv-txt').value='Ajouter un bouton pour rappeler directement depuis la fiche';$('#sheet').querySelector('[data-k="idee"]').click()}},60)}
 if(H.includes('last'))setTimeout(()=>{const b=[...document.querySelectorAll('.cbr')].find(r=>{const c=calls.find(x=>x.id===r.dataset.id);return c&&calls.some(x=>norm(x.name)===norm(c.name)&&x.recap)});b&&b.click()},80);
 if(H.includes('down'))setTimeout(()=>scrollTo(0,H.includes('stats')?720:9e3),80);
 })();
